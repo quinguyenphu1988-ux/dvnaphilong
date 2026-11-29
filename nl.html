@@ -275,7 +275,10 @@
                                     <select id="dish-category" class="form-input"></select>
                                 </div>
                                 <div>
-                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Link Hình Ảnh (Direct link)</label>
+                                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1 flex justify-between items-center">
+                                        <span>Link Hình Ảnh (Để trống AI tự vẽ)</span>
+                                        <span id="ai-generating-status" class="hidden text-[10px] text-emerald-600 font-extrabold animate-pulse"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> AI đang vẽ ảnh mẫu...</span>
+                                    </label>
                                     <input type="text" id="dish-image" placeholder="https://i.postimg.cc/..." class="form-input text-sky-700">
                                 </div>
                             </div>
@@ -777,6 +780,17 @@
             const key = cleaned.toLowerCase();
             const matched = dishesList.find(d => d.category && normalizeCategoryKey(d.category) === key);
             return matched ? matched.category.trim().replace(/\s+/g, ' ') : cleaned;
+        }
+
+        // ==========================================
+        // TẠO ẢNH BẰNG AI (KHI ĐỂ TRỐNG LINK HÌNH ẢNH)
+        // ==========================================
+        async function generateAiDishImage(dishName) {
+            if (!dishName) return null;
+            const prompt = `Highly detailed appetizing photo of traditional Vietnamese party dish: ${dishName}, served beautifully on a decorated plate, on a feast banquet table with natural ambient lighting, catering setup, real food styling, cinematic bokeh, 4k resolution`;
+            const encodedPrompt = encodeURIComponent(prompt);
+            const seed = Math.floor(Math.random() * 1000000);
+            return `https://image.pollinations.ai/p/${encodedPrompt}?width=512&height=512&seed=${seed}&nologo=true`;
         }
 
         // ==========================================
@@ -1316,7 +1330,7 @@
         async function addDish() {
             const name = document.getElementById("dish-name").value.trim();
             const category = resolveCanonicalCategory(document.getElementById("dish-category").value);
-            const finalImageUrl = document.getElementById("dish-image").value.trim();
+            let finalImageUrl = document.getElementById("dish-image").value.trim();
 
             if (!name) {
                 showToast("Bạn phải điền tên món ăn!", "warning");
@@ -1327,6 +1341,24 @@
             const originalText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang lưu...';
             saveBtn.disabled = true;
+
+            // Nếu ô hình ảnh trống, tự động tạo bằng AI
+            if (!finalImageUrl) {
+                const statusEl = document.getElementById('ai-generating-status');
+                if (statusEl) statusEl.classList.remove('hidden');
+                showToast("Đang tạo ảnh mẫu AI cho món ăn...", "info");
+                try {
+                    const generated = await generateAiDishImage(name);
+                    if (generated) {
+                        finalImageUrl = generated;
+                        document.getElementById("dish-image").value = finalImageUrl;
+                    }
+                } catch (err) {
+                    console.error("Lỗi AI:", err);
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                }
+            }
 
             try {
                 const dishData = {
@@ -1414,6 +1446,8 @@
             document.getElementById("dish-image").value = "";
             temporaryIngredients = [];
             document.getElementById("temp-ing-list").innerHTML = "";
+            const statusEl = document.getElementById('ai-generating-status');
+            if (statusEl) statusEl.classList.add('hidden');
         }
 
         // ==========================================
@@ -1632,6 +1666,17 @@
                     const item = parsedExcelDishes[idx];
                     btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý ${idx + 1}/${parsedExcelDishes.length}...`;
 
+                    // Nếu chế độ nhập cần lưu và file Excel không có hình, tự tạo bằng AI
+                    let finalImageUrl = item.image_url;
+                    if (!finalImageUrl && (mode === 'new' || mode === 'smart' || mode === 'overwrite') && !item.existingDish) {
+                        try {
+                            const genImg = await generateAiDishImage(item.name);
+                            if (genImg) finalImageUrl = genImg;
+                        } catch (aiErr) {
+                            console.error("Lỗi AI khi nhập Excel:", aiErr);
+                        }
+                    }
+
                     if (!item.existingDish) {
                         if (mode === 'new' || mode === 'smart' || mode === 'overwrite') {
                             const dishData = {
@@ -1639,7 +1684,7 @@
                                 name: item.name,
                                 category: item.category,
                                 ingredients: item.ingredients,
-                                image_url: item.image_url,
+                                image_url: finalImageUrl || null,
                                 timestamp: Date.now() + idx
                             };
                             const { error } = await _supabase.from('dishes').insert([dishData]);
@@ -1658,7 +1703,7 @@
                             });
                             const updatePayload = { ingredients: merged };
                             if (item.category && item.category !== "Chưa có danh mục") updatePayload.category = item.category;
-                            if (item.image_url) updatePayload.image_url = item.image_url;
+                            if (finalImageUrl) updatePayload.image_url = finalImageUrl;
 
                             const { error } = await _supabase.from('dishes').update(updatePayload).eq('id', item.existingDish.id);
                             if (!error) updatedCount++;
@@ -1666,7 +1711,7 @@
                             const updatePayload = {
                                 ingredients: item.ingredients,
                                 category: item.category,
-                                image_url: item.image_url || item.existingDish.image_url
+                                image_url: finalImageUrl || item.existingDish.image_url
                             };
                             const { error } = await _supabase.from('dishes').update(updatePayload).eq('id', item.existingDish.id);
                             if (!error) updatedCount++;
