@@ -239,34 +239,15 @@
         <!-- TAB 1: CHỌN MÓN -->
         <div id="tab-dishes" class="tab-content active space-y-4">
 
-            <!-- THANH TIẾN ĐỘ MÂM TIỆC + TÌM KIẾM -->
+            <!-- TÌM KIẾM + DANH MỤC MÓN ĂN -->
             <div class="bg-white rounded-3xl p-4 sm:p-5 border border-amber-900/10 shadow-sm space-y-3.5">
-                <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
-                    <!-- Thanh tiến độ cơ cấu 1 mâm tiệc chuẩn -->
-                    <div class="flex flex-wrap items-center gap-2">
-                        <span class="text-[11px] font-extrabold uppercase tracking-wider text-stone-400 mr-1">Cơ cấu mâm:</span>
-                        <div id="course-pill-starter" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 transition-all flex items-center gap-1">
-                            <i class="fa-regular fa-circle text-[10px]"></i> Khai vị
-                        </div>
-                        <div id="course-pill-main" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 transition-all flex items-center gap-1">
-                            <i class="fa-regular fa-circle text-[10px]"></i> Món chính (0)
-                        </div>
-                        <div id="course-pill-hotpot" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 transition-all flex items-center gap-1">
-                            <i class="fa-regular fa-circle text-[10px]"></i> Lẩu
-                        </div>
-                        <div id="course-pill-dessert" class="px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 transition-all flex items-center gap-1">
-                            <i class="fa-regular fa-circle text-[10px]"></i> Tráng miệng
-                        </div>
-                    </div>
-
-                    <!-- Ô tìm kiếm món -->
-                    <div class="relative w-full lg:w-80">
-                        <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
-                        <input type="text" id="dish-search-input" oninput="handleSearchDishes()" placeholder="Tìm nhanh món: tôm, bò, lẩu, đồ nguội..." class="w-full bg-ivory border border-amber-900/15 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-medium text-stone-800 placeholder:text-stone-400 focus:border-amber-600 focus:bg-white transition-all">
-                        <button type="button" id="clear-search-btn" onclick="clearSearchDishes()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-burgundy cursor-pointer">
-                            <i class="fa-solid fa-circle-xmark text-sm"></i>
-                        </button>
-                    </div>
+                <!-- Ô tìm kiếm món -->
+                <div class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
+                    <input type="text" id="dish-search-input" oninput="handleSearchDishes()" placeholder="Tìm nhanh món: tôm, bò, lẩu, đồ nguội..." class="w-full bg-ivory border border-amber-900/15 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-medium text-stone-800 placeholder:text-stone-400 focus:border-amber-600 focus:bg-white transition-all">
+                    <button type="button" id="clear-search-btn" onclick="clearSearchDishes()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-burgundy cursor-pointer">
+                        <i class="fa-solid fa-circle-xmark text-sm"></i>
+                    </button>
                 </div>
 
                 <!-- Danh mục món ăn (có thanh cuộn + nút mũi tên trên máy tính) -->
@@ -1334,7 +1315,7 @@
             openCartModal();
         }
 
-        // --- QUẢN LÝ GIỎ HÀNG & TIẾN ĐỘ MÂM TIỆC ---
+        // --- QUẢN LÝ GIỎ HÀNG ---
         function toggleCart(dishId) {
             const dish = dishesList.find(d => d.id === dishId);
             if (!dish || isMonPhuDoNguoi(dish)) return;
@@ -1384,33 +1365,6 @@
             if (desktopBadge) desktopBadge.innerText = count;
             if (floatingPrice) floatingPrice.innerText = total.toLocaleString('vi-VN') + ' đ';
             if (floatingBar) floatingBar.classList.toggle('hidden', count === 0);
-
-            // Cập nhật thanh tiến độ mâm tiệc
-            let counts = { starter: 0, main: 0, hotpot: 0, dessert: 0 };
-            selectedItems.forEach(d => {
-                const r = getCourseRole(d);
-                if (r === 'starter') counts.starter++;
-                else if (r === 'hotpot') counts.hotpot++;
-                else if (r === 'dessert') counts.dessert++;
-                else if (r !== 'sub') counts.main++;
-            });
-
-            const setPill = (id, label, isDone) => {
-                const el = document.getElementById(id);
-                if (!el) return;
-                if (isDone) {
-                    el.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-300 transition-all flex items-center gap-1";
-                    el.innerHTML = `<i class="fa-solid fa-circle-check text-[10px]"></i> ${label}`;
-                } else {
-                    el.className = "px-2.5 py-1 rounded-full text-[11px] font-bold bg-stone-100 text-stone-500 border border-stone-200 transition-all flex items-center gap-1";
-                    el.innerHTML = `<i class="fa-regular fa-circle text-[10px]"></i> ${label}`;
-                }
-            };
-
-            setPill('course-pill-starter', `Khai vị${counts.starter ? ` (${counts.starter})` : ''}`, counts.starter > 0);
-            setPill('course-pill-main', `Món chính (${counts.main})`, counts.main >= 2);
-            setPill('course-pill-hotpot', `Lẩu${counts.hotpot ? ` (${counts.hotpot})` : ''}`, counts.hotpot > 0);
-            setPill('course-pill-dessert', `Tráng miệng${counts.dessert ? ` (${counts.dessert})` : ''}`, counts.dessert > 0);
         }
 
         function clearCart() {
