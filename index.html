@@ -614,6 +614,17 @@
         let globalFixedCostsList = [];
 
         // --- TIỆN ÍCH CHUNG ---
+        // Chuẩn hóa kiểm tra "món phụ đồ nguội" để tuyệt đối không đưa vào món chính hay mâm tiệc
+        function normalizeCategoryText(str) {
+            return String(str || "").toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        function isMonPhuDoNguoi(dish) {
+            if (!dish) return false;
+            const cat = normalizeCategoryText(dish.category);
+            return cat === "món phụ đồ nguội" || (cat.includes("món phụ") && cat.includes("đồ nguội")) || cat.includes("phụ đồ nguội");
+        }
+
         function scrollCategoryMenu(amount) {
             const filterContainer = document.getElementById('dish-category-filters');
             if (filterContainer) {
@@ -663,6 +674,7 @@
         function openImageModal(dishId, isMonPhu = false) {
             const dish = dishesList.find(d => d.id === dishId);
             if (!dish) return;
+            const isSubDish = Boolean(isMonPhu) || isMonPhuDoNguoi(dish);
             const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80";
             const desc = dish.description || dynamicExplanationGenerator(dish.name, dish.id);
 
@@ -672,8 +684,8 @@
             document.getElementById('modal-category-badge').innerText = dish.category || "Món Ngon";
 
             const actionWrap = document.getElementById('modal-action-wrap');
-            if (isMonPhu) {
-                actionWrap.innerHTML = `<div class="w-full py-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-500 text-center">Món phụ đi kèm mâm đồ nguội (Chỉ xem minh họa)</div>`;
+            if (isSubDish) {
+                actionWrap.innerHTML = `<div class="w-full py-3 rounded-xl text-xs font-bold bg-stone-100 text-stone-500 text-center">Món phụ đi kèm mâm đồ nguội (Chỉ xem minh họa, không chọn lẻ vào mâm tiệc)</div>`;
             } else {
                 const isInCart = cartDishes.includes(dish.id);
                 actionWrap.innerHTML = `
@@ -845,8 +857,10 @@
         function classifyDishes(dishArray) {
             let starters = [], hotpots = [], rices = [], desserts = [], mains = [];
             dishArray.forEach(d => {
+                if (!d || isMonPhuDoNguoi(d)) return;
+
                 const n = String(d.name || "").toLowerCase();
-                const c = String(d.category || "").toLowerCase().trim();
+                const c = normalizeCategoryText(d.category);
 
                 if (c.includes('tráng miệng')) desserts.push(d);
                 else if (c.includes('lẩu')) hotpots.push(d);
@@ -864,7 +878,8 @@
         }
 
         function getCourseRole(dish) {
-            const c = String(dish.category || "").toLowerCase().trim();
+            if (!dish || isMonPhuDoNguoi(dish)) return 'sub';
+            const c = normalizeCategoryText(dish.category);
             const n = String(dish.name || "").toLowerCase();
             if (c.includes('tráng miệng') || n.includes('rau câu') || n.includes('chè') || n.includes('trái cây') || n.includes('sữa chua') || n.includes('sâm bổ lượng') || n.includes('nhãn nhục')) return 'dessert';
             if (c.includes('lẩu') || n.includes('lẩu') || n.includes('cù lao')) return 'hotpot';
@@ -879,8 +894,7 @@
 
             const safeDishes = dishesList.filter(d => {
                 const n = String(d.name || "").toLowerCase();
-                const cat = String(d.category || "").toLowerCase().trim();
-                return !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0) && (cat !== "món phụ đồ nguội");
+                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
             });
 
             const { starters, hotpots, rices, desserts, mains } = classifyDishes(safeDishes);
@@ -1025,7 +1039,7 @@
         function applySampleToCart() {
             const menu = generatedSampleMenus.find(m => m.id === currentSelectedSampleMenuId);
             if (!menu) return;
-            cartDishes = menu.dishes.map(d => d.id);
+            cartDishes = menu.dishes.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
             cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
             updateCartUI();
             renderDishes(dishesList);
@@ -1077,8 +1091,7 @@
 
             const availableDishes = dishesList.filter(d => {
                 const n = String(d.name || "").toLowerCase();
-                const cat = String(d.category || "").toLowerCase().trim();
-                return !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0) && (cat !== "món phụ đồ nguội");
+                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
             });
 
             const { starters: aiStarters, hotpots: aiHotpots, rices: aiRices, desserts: aiDesserts, mains: aiMains } = classifyDishes(availableDishes);
@@ -1146,7 +1159,7 @@
                 aiSelectedFixedCostKeys = aiSelectedFixedCostKeys.filter(k => k !== rapKey);
             }
 
-            aiSuggestedDishIds = bestMenu.map(d => d.id);
+            aiSuggestedDishIds = bestMenu.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
             renderAISuggestionResult();
         }
 
@@ -1160,10 +1173,9 @@
             const otherNames = otherIds.map(id => dishesList.find(d => d.id === id)?.name).filter(Boolean);
 
             const candidates = dishesList.filter(d => {
-                if (d.id === dishId || otherIds.includes(d.id)) return false;
+                if (d.id === dishId || otherIds.includes(d.id) || isMonPhuDoNguoi(d)) return false;
                 const n = String(d.name || "").toLowerCase();
-                const cat = String(d.category || "").toLowerCase().trim();
-                if (n.includes("cá lóc hấp bầu") || n.includes("cá tai tượng") || d.price <= 0 || cat === "món phụ đồ nguội") return false;
+                if (n.includes("cá lóc hấp bầu") || n.includes("cá tai tượng") || d.price <= 0) return false;
                 return getCourseRole(d) === role && !hasConflict(d.name, otherNames);
             });
 
@@ -1225,7 +1237,7 @@
                 }
             });
 
-            let bestMenu = aiSuggestedDishIds.map(id => dishesList.find(d => d.id === id)).filter(Boolean);
+            let bestMenu = aiSuggestedDishIds.map(id => dishesList.find(d => d.id === id)).filter(d => d && !isMonPhuDoNguoi(d));
             let bestFoodPrice = bestMenu.reduce((sum, dish) => sum + (dish.price || 0), 0);
             let finalTotalPrice = Math.round((bestFoodPrice + currentAIFixedCost) * 1.2);
 
@@ -1276,7 +1288,7 @@
         }
 
         function applySuggestionToCart() {
-            cartDishes = [...aiSuggestedDishIds];
+            cartDishes = aiSuggestedDishIds.filter(id => !isMonPhuDoNguoi(dishesList.find(d => d.id === id)));
             cartSelectedFixedCostKeys = [...aiSelectedFixedCostKeys];
             updateCartUI();
             renderDishes(dishesList);
@@ -1286,6 +1298,8 @@
 
         // --- QUẢN LÝ GIỎ HÀNG & TIẾN ĐỘ MÂM TIỆC ---
         function toggleCart(dishId) {
+            const dish = dishesList.find(d => d.id === dishId);
+            if (!dish || isMonPhuDoNguoi(dish)) return;
             if (cartDishes.includes(dishId)) cartDishes = cartDishes.filter(id => id !== dishId);
             else cartDishes.push(dishId);
             updateCartUI();
@@ -1300,8 +1314,12 @@
             else openCartModal();
         }
 
+        function getValidCartItems() {
+            return cartDishes.map(id => dishesList.find(d => d.id === id)).filter(d => d && !isMonPhuDoNguoi(d));
+        }
+
         function calculateCartTotal() {
-            const selectedItems = cartDishes.map(id => dishesList.find(d => d.id === id)).filter(Boolean);
+            const selectedItems = getValidCartItems();
             const foodTotal = selectedItems.reduce((sum, d) => sum + (d.price || 0), 0);
             let fixedTotal = 0;
             globalFixedCostsList.forEach(item => {
@@ -1314,7 +1332,9 @@
         }
 
         function updateCartUI() {
-            const count = cartDishes.length;
+            const selectedItems = getValidCartItems();
+            cartDishes = selectedItems.map(d => d.id);
+            const count = selectedItems.length;
             const total = calculateCartTotal();
 
             const badge = document.getElementById('cart-badge');
@@ -1328,14 +1348,13 @@
             if (floatingBar) floatingBar.classList.toggle('hidden', count === 0);
 
             // Cập nhật thanh tiến độ mâm tiệc
-            const selectedItems = cartDishes.map(id => dishesList.find(d => d.id === id)).filter(Boolean);
             let counts = { starter: 0, main: 0, hotpot: 0, dessert: 0 };
             selectedItems.forEach(d => {
                 const r = getCourseRole(d);
                 if (r === 'starter') counts.starter++;
                 else if (r === 'hotpot') counts.hotpot++;
                 else if (r === 'dessert') counts.dessert++;
-                else counts.main++;
+                else if (r !== 'sub') counts.main++;
             });
 
             const setPill = (id, label, isDone) => {
@@ -1365,18 +1384,19 @@
         }
 
         function getGroupedMenu(dishArray) {
+            const validDishes = (dishArray || []).filter(d => d && !isMonPhuDoNguoi(d));
             let doNguoi = [];
             let others = [];
 
-            const hasPureDoNguoi = dishArray.some(d => {
+            const hasPureDoNguoi = validDishes.some(d => {
                 const n = String(d.name || "").toLowerCase();
-                const c = String(d.category || "").toLowerCase();
+                const c = normalizeCategoryText(d.category);
                 return n.includes('nguội') || n.includes('chả') || n.includes('nem') || n.includes('khai vị') || n.includes('5 món') || c === 'đồ nguội' || c.includes('khai vị');
             });
 
-            dishArray.forEach(d => {
+            validDishes.forEach(d => {
                 const n = String(d.name || "").toLowerCase();
-                const c = String(d.category || "").toLowerCase();
+                const c = normalizeCategoryText(d.category);
                 const isPureDoNguoi = n.includes('nguội') || n.includes('chả') || n.includes('nem') || n.includes('khai vị') || n.includes('5 món') || c === 'đồ nguội' || c.includes('khai vị');
                 const isGoiOrSoup = n.includes('gỏi') || n.includes('nộm') || n.includes('súp') || n.includes('soup') || c.includes('gỏi') || c.includes('súp');
 
@@ -1390,7 +1410,7 @@
             others.sort((a, b) => {
                 const order = (dish) => {
                     const n = String(dish.name || "").toLowerCase();
-                    const c = String(dish.category || "").toLowerCase();
+                    const c = normalizeCategoryText(dish.category);
                     if (c.includes('tráng miệng') || n.includes('rau câu') || n.includes('chè') || n.includes('trái cây') || n.includes('sữa chua') || n.includes('bánh') || n.includes('kem') || n.includes('sâm bổ lượng') || n.includes('nhãn nhục')) return 4;
                     if (n.includes('cơm') || n.includes('xôi') || n.includes('mì') || n.includes('bún') || n.includes('miến') || n.includes('cháo') || c.includes('cơm')) return 3;
                     if (c.includes('lẩu') || n.includes('lẩu') || n.includes('cù lao')) return 2;
@@ -1519,12 +1539,12 @@
         }
 
         function openCartModal() {
-            if (cartDishes.length === 0) {
+            const selectedItems = getValidCartItems();
+            if (selectedItems.length === 0) {
                 alert("Bạn chưa chọn món nào vào thực đơn!");
                 return;
             }
             const container = document.getElementById('cart-list-container');
-            const selectedItems = cartDishes.map(id => dishesList.find(d => d.id === id)).filter(Boolean);
             const grouped = getGroupedMenu(selectedItems);
             renderMenuHTMLToList(grouped, container, 'cart');
             document.getElementById('cart-modal').classList.add('show');
@@ -1589,7 +1609,7 @@
                 console.error("Lỗi lưu vào CSDL:", err);
             }
 
-            const selectedItems = cartDishes.map(id => dishesList.find(d => d.id === id)).filter(Boolean);
+            const selectedItems = getValidCartItems();
             const grouped = getGroupedMenu(selectedItems);
             await sendTelegramNotification(name, phone, address, grouped, totalPrice);
 
@@ -1647,16 +1667,15 @@
             const categoryDisplayMap = { "tất cả": "Tất cả" };
 
             listToRender.forEach(dish => {
-                const rawCat = String(dish.category ? dish.category.trim() : "Món Khác");
+                if (isMonPhuDoNguoi(dish)) return;
+                const rawCat = String(dish.category ? dish.category.replace(/\s+/g, ' ').trim() : "Món Khác");
                 const lowerCat = rawCat.toLowerCase();
-                if (lowerCat !== "món phụ đồ nguội") {
-                    categoriesCount["Tất cả"]++;
-                    if (!categoryDisplayMap[lowerCat]) {
-                        categoryDisplayMap[lowerCat] = rawCat.toUpperCase();
-                    }
-                    const unifiedCat = categoryDisplayMap[lowerCat];
-                    categoriesCount[unifiedCat] = (categoriesCount[unifiedCat] || 0) + 1;
+                categoriesCount["Tất cả"]++;
+                if (!categoryDisplayMap[lowerCat]) {
+                    categoryDisplayMap[lowerCat] = rawCat.toUpperCase();
                 }
+                const unifiedCat = categoryDisplayMap[lowerCat];
+                categoriesCount[unifiedCat] = (categoriesCount[unifiedCat] || 0) + 1;
             });
 
             const targetOrder = [
@@ -1674,7 +1693,7 @@
             };
 
             const sortedCategories = Object.keys(categoriesCount).sort((a, b) => getSortWeight(a) - getSortWeight(b));
-            if (!sortedCategories.some(c => c.toLowerCase() === activeDishCategory.toLowerCase())) {
+            if (!sortedCategories.some(c => normalizeCategoryText(c) === normalizeCategoryText(activeDishCategory))) {
                 activeDishCategory = "Tất cả";
             }
 
@@ -1688,7 +1707,7 @@
 
                 sortedCategories.forEach(cat => {
                     const btn = document.createElement("button");
-                    const isActive = cat.toLowerCase() === activeDishCategory.toLowerCase();
+                    const isActive = normalizeCategoryText(cat) === normalizeCategoryText(activeDishCategory);
                     const catLower = cat.toLowerCase();
                     let icon = '';
                     for (const [key, val] of Object.entries(catIcons)) {
@@ -1713,15 +1732,15 @@
             let subDishes = [];
 
             const matchesSearch = (d) => !searchQuery || String(d.name || "").toLowerCase().includes(searchQuery) || String(d.category || "").toLowerCase().includes(searchQuery);
-            const activeCatLower = activeDishCategory.toLowerCase();
+            const activeCatLower = normalizeCategoryText(activeDishCategory);
 
             if (activeDishCategory === "Tất cả") {
-                mainDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") !== "món phụ đồ nguội" && matchesSearch(d));
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && matchesSearch(d));
             } else if (activeCatLower === "đồ nguội") {
-                mainDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") === "đồ nguội" && matchesSearch(d));
-                subDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") === "món phụ đồ nguội" && matchesSearch(d));
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && normalizeCategoryText(d.category) === "đồ nguội" && matchesSearch(d));
+                subDishes = listToRender.filter(d => isMonPhuDoNguoi(d) && matchesSearch(d));
             } else {
-                mainDishes = listToRender.filter(d => String(d.category ? d.category.trim() : "Món Khác").toLowerCase() === activeCatLower && matchesSearch(d));
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && normalizeCategoryText(d.category || "Món Khác") === activeCatLower && matchesSearch(d));
             }
 
             if (mainDishes.length === 0 && subDishes.length === 0) {
@@ -1737,6 +1756,7 @@
 
             const renderCard = (dish, isMonPhu) => {
                 if (!dish || !dish.name) return;
+                const isSubDish = Boolean(isMonPhu) || isMonPhuDoNguoi(dish);
 
                 const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60";
                 const description = dish.description || dynamicExplanationGenerator(dish.name, dish.id);
@@ -1747,7 +1767,7 @@
                     if (dishDate > new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)) isNew = true;
                 }
 
-                const isInCart = !isMonPhu && cartDishes.includes(dish.id);
+                const isInCart = !isSubDish && cartDishes.includes(dish.id);
                 const newBadgeHtml = isNew
                     ? `<span class="absolute top-3 left-3 bg-burgundy text-amber-200 text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider flex items-center gap-1 z-10"><i class="fa-solid fa-sparkles text-[8px]"></i> Mới</span>`
                     : '';
@@ -1756,8 +1776,8 @@
                     ? `<span class="absolute top-3 right-3 w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md z-10"><i class="fa-solid fa-check text-xs"></i></span>`
                     : '';
 
-                let buttonHtml = isMonPhu
-                    ? `<div class="mt-auto w-full py-2.5 rounded-xl text-[11px] font-bold bg-stone-100 text-stone-400 text-center select-none"><i class="fa-solid fa-eye mr-1"></i> Món phụ (Chỉ xem)</div>`
+                let buttonHtml = isSubDish
+                    ? `<div class="mt-auto w-full py-2.5 rounded-xl text-[11px] font-bold bg-stone-100 text-stone-400 text-center select-none"><i class="fa-solid fa-eye mr-1"></i> Món phụ đồ nguội (Chỉ xem)</div>`
                     : `<button type="button" onclick="toggleCart(${dish.id})" class="mt-auto w-full py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         isInCart
                             ? 'bg-amber-600 text-white shadow-sm hover:bg-amber-700'
@@ -1770,7 +1790,7 @@
                 const card = document.createElement("div");
                 card.className = `dish-card flex flex-col ${isInCart ? 'selected-card' : ''}`;
                 card.innerHTML = `
-                    <div class="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative cursor-pointer group" onclick="openImageModal(${dish.id}, ${isMonPhu})">
+                    <div class="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative cursor-pointer group" onclick="openImageModal(${dish.id}, ${isSubDish})">
                         ${newBadgeHtml}
                         ${selectedBadgeHtml}
                         <img src="${imgUrl}" alt="${dish.name}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60'">
