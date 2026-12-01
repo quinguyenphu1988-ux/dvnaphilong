@@ -62,6 +62,33 @@
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
+        /* Thanh cuộn danh mục món ăn: ẩn trên mobile, hiện rõ trên máy tính */
+        .category-scroll::-webkit-scrollbar { display: none; }
+        .category-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @media (min-width: 768px) {
+            .category-scroll {
+                scrollbar-width: thin;
+                scrollbar-color: #B45309 #F3ECE2;
+                -ms-overflow-style: auto;
+            }
+            .category-scroll::-webkit-scrollbar {
+                display: block;
+                height: 7px;
+            }
+            .category-scroll::-webkit-scrollbar-track {
+                background: #F3ECE2;
+                border-radius: 99px;
+            }
+            .category-scroll::-webkit-scrollbar-thumb {
+                background: #B45309;
+                border-radius: 99px;
+            }
+            .category-scroll::-webkit-scrollbar-thumb:hover {
+                background: #881337;
+            }
+        }
+
         .glass-header {
             background: rgba(250, 247, 242, 0.92) !important;
             backdrop-filter: blur(16px);
@@ -161,15 +188,22 @@
                     <h1 class="font-elegant text-lg sm:text-2xl font-extrabold tracking-tight text-burgundy leading-tight">
                         Dịch Vụ Nấu Ăn Phi Long
                     </h1>
-                    <p class="text-[11px] font-semibold text-amber-700 flex items-center gap-1.5 mt-0.5">
+                    <p class="text-[11px] font-semibold text-amber-700 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
                         <span>Tiệc ngon, trọn niềm vui</span>
-                        <span class="opacity-40">•</span>
-                        <a href="tel:0909050617" class="font-bold hover:underline"><i class="fa-solid fa-phone text-[10px]"></i> 0909.05.06.17</a>
+                        <span class="opacity-40 hidden sm:inline">•</span>
+                        <span class="inline-flex flex-wrap items-center gap-x-1">
+                            <i class="fa-solid fa-phone text-[10px]"></i>
+                            <a href="tel:0909050617" class="font-bold hover:underline">0909.05.06.17</a>
+                            <span class="opacity-50">-</span>
+                            <a href="tel:0348626367" class="font-bold hover:underline">0348.62.63.67</a>
+                            <span class="opacity-50">-</span>
+                            <a href="tel:0348425315" class="font-bold hover:underline">0348.425.315</a>
+                        </span>
                     </p>
                 </div>
             </div>
 
-            <div class="flex items-center gap-2.5">
+            <div class="flex items-center gap-2.5 shrink-0">
                 <button type="button" onclick="openSuggestModal()" class="hidden md:flex bg-gradient-to-r from-burgundy to-rose-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-rose-900/15 items-center gap-2 hover:brightness-110 active:scale-95 transition-all cursor-pointer text-xs uppercase tracking-wider">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Gợi Ý Món Độc Đáo
                 </button>
@@ -235,8 +269,16 @@
                     </div>
                 </div>
 
-                <!-- Danh mục món ăn -->
-                <div id="dish-category-filters" class="flex overflow-x-auto gap-2 pb-1 no-scrollbar snap-x"></div>
+                <!-- Danh mục món ăn (có thanh cuộn + nút mũi tên trên máy tính) -->
+                <div class="relative flex items-center gap-1.5">
+                    <button type="button" onclick="scrollCategoryMenu(-260)" aria-label="Cuộn trái" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-ivory border border-amber-900/15 text-burgundy hover:bg-burgundy hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <div id="dish-category-filters" class="category-scroll flex overflow-x-auto gap-2 pb-1 md:pb-2 snap-x flex-1"></div>
+                    <button type="button" onclick="scrollCategoryMenu(260)" aria-label="Cuộn phải" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-ivory border border-amber-900/15 text-burgundy hover:bg-burgundy hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
             </div>
 
             <!-- Banner Gợi ý nhanh trên mobile -->
@@ -312,7 +354,7 @@
 
     <!-- FOOTER DESKTOP -->
     <footer class="bg-stone-900 text-stone-400 text-center py-4 text-[11px] mt-16 border-t border-amber-900/20">
-        <p>© 2026 <b class="text-amber-400">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: 0909.05.06.17</p>
+        <p>© 2026 <b class="text-amber-400">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: <a href="tel:0909050617" class="hover:text-amber-400">0909.05.06.17</a> - <a href="tel:0348626367" class="hover:text-amber-400">0348.62.63.67</a> - <a href="tel:0348425315" class="hover:text-amber-400">0348.425.315</a></p>
     </footer>
 
     <!-- MODAL 1: XEM CHI TIẾT & PHÓNG TO MÓN ĂN -->
@@ -508,7 +550,8 @@
                     <div class="text-center mb-4 border-b border-amber-700/20 pb-3.5">
                         <p class="text-[9px] font-bold text-amber-700 uppercase tracking-[0.25em] mb-1">Ẩm Thực Tiệc Cưới</p>
                         <h1 class="font-elegant text-xl md:text-2xl font-extrabold text-burgundy tracking-wide">Dịch Vụ Nấu Ăn Phi Long</h1>
-                        <p class="text-[10px] font-bold text-amber-700 tracking-wider mt-1">TIỆC NGON, TRỌN NIỀM VUI — ĐT: 0909.05.06.17</p>
+                        <p class="text-[10px] font-bold text-amber-700 tracking-wider mt-1">TIỆC NGON, TRỌN NIỀM VUI</p>
+                        <p class="text-[10px] font-extrabold text-burgundy tracking-wide mt-0.5">ĐT: 0909.05.06.17 - 0348.62.63.67 - 0348.425.315</p>
                     </div>
 
                     <div class="text-center mb-5">
@@ -571,6 +614,13 @@
         let globalFixedCostsList = [];
 
         // --- TIỆN ÍCH CHUNG ---
+        function scrollCategoryMenu(amount) {
+            const filterContainer = document.getElementById('dish-category-filters');
+            if (filterContainer) {
+                filterContainer.scrollBy({ left: amount, behavior: 'smooth' });
+            }
+        }
+
         function setQuickBudget(amount) {
             document.getElementById('ai-target-price').value = amount;
             updatePricePreview();
@@ -641,6 +691,17 @@
         function closeModal(id) { document.getElementById(id).classList.remove('show'); }
 
         window.addEventListener("DOMContentLoaded", async () => {
+            // Hỗ trợ lăn chuột để trượt ngang thanh danh mục trên máy tính
+            const catFilterEl = document.getElementById('dish-category-filters');
+            if (catFilterEl) {
+                catFilterEl.addEventListener('wheel', (e) => {
+                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                        e.preventDefault();
+                        catFilterEl.scrollLeft += e.deltaY;
+                    }
+                }, { passive: false });
+            }
+
             await loadAllCloudData();
         });
 
@@ -1580,19 +1641,27 @@
         function renderDishes(listToRender = dishesList) {
             const container = document.getElementById("dishes-container");
             const filterContainer = document.getElementById("dish-category-filters");
+            const prevScrollLeft = filterContainer ? filterContainer.scrollLeft : 0;
 
             const categoriesCount = { "Tất cả": 0 };
+            const categoryDisplayMap = { "tất cả": "Tất cả" };
+
             listToRender.forEach(dish => {
-                const cat = String(dish.category ? dish.category.trim() : "Món Khác");
-                if (cat.toLowerCase() !== "món phụ đồ nguội") {
+                const rawCat = String(dish.category ? dish.category.trim() : "Món Khác");
+                const lowerCat = rawCat.toLowerCase();
+                if (lowerCat !== "món phụ đồ nguội") {
                     categoriesCount["Tất cả"]++;
-                    categoriesCount[cat] = (categoriesCount[cat] || 0) + 1;
+                    if (!categoryDisplayMap[lowerCat]) {
+                        categoryDisplayMap[lowerCat] = rawCat.toUpperCase();
+                    }
+                    const unifiedCat = categoryDisplayMap[lowerCat];
+                    categoriesCount[unifiedCat] = (categoriesCount[unifiedCat] || 0) + 1;
                 }
             });
 
             const targetOrder = [
                 "tất cả", "đồ nguội", "món gỏi", "món súp", "món bò",
-                "món tôm và mực", "món cá", "heo và vịt", "món gà",
+                "món tôm và mực", "tôm và mực", "món cá", "heo và vịt", "món gà",
                 "món lẩu", "món cơm", "món tráng miệng"
             ];
 
@@ -1605,19 +1674,21 @@
             };
 
             const sortedCategories = Object.keys(categoriesCount).sort((a, b) => getSortWeight(a) - getSortWeight(b));
-            if (!sortedCategories.includes(activeDishCategory)) activeDishCategory = "Tất cả";
+            if (!sortedCategories.some(c => c.toLowerCase() === activeDishCategory.toLowerCase())) {
+                activeDishCategory = "Tất cả";
+            }
 
             if (filterContainer) {
                 filterContainer.innerHTML = "";
                 const catIcons = {
                     'tất cả': '🍽️', 'đồ nguội': '🥗', 'món gỏi': '🥙', 'món súp': '🍲',
-                    'món bò': '🥩', 'món tôm': '🦐', 'món cá': '🐟', 'heo': '🍖',
+                    'món bò': '🥩', 'món tôm': '🦐', 'tôm': '🦐', 'món cá': '🐟', 'heo': '🍖',
                     'vịt': '🦆', 'món gà': '🍗', 'món lẩu': '🥘', 'món cơm': '🍚', 'tráng miệng': '🍮'
                 };
 
                 sortedCategories.forEach(cat => {
                     const btn = document.createElement("button");
-                    const isActive = cat === activeDishCategory;
+                    const isActive = cat.toLowerCase() === activeDishCategory.toLowerCase();
                     const catLower = cat.toLowerCase();
                     let icon = '';
                     for (const [key, val] of Object.entries(catIcons)) {
@@ -1633,6 +1704,8 @@
                     btn.onclick = () => { activeDishCategory = cat; renderDishes(listToRender); };
                     filterContainer.appendChild(btn);
                 });
+
+                filterContainer.scrollLeft = prevScrollLeft;
             }
 
             container.innerHTML = "";
@@ -1640,14 +1713,15 @@
             let subDishes = [];
 
             const matchesSearch = (d) => !searchQuery || String(d.name || "").toLowerCase().includes(searchQuery) || String(d.category || "").toLowerCase().includes(searchQuery);
+            const activeCatLower = activeDishCategory.toLowerCase();
 
             if (activeDishCategory === "Tất cả") {
                 mainDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") !== "món phụ đồ nguội" && matchesSearch(d));
-            } else if (activeDishCategory.toLowerCase() === "đồ nguội") {
+            } else if (activeCatLower === "đồ nguội") {
                 mainDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") === "đồ nguội" && matchesSearch(d));
                 subDishes = listToRender.filter(d => String(d.category ? d.category.trim().toLowerCase() : "") === "món phụ đồ nguội" && matchesSearch(d));
             } else {
-                mainDishes = listToRender.filter(d => String(d.category ? d.category.trim() : "Món Khác") === activeDishCategory && matchesSearch(d));
+                mainDishes = listToRender.filter(d => String(d.category ? d.category.trim() : "Món Khác").toLowerCase() === activeCatLower && matchesSearch(d));
             }
 
             if (mainDishes.length === 0 && subDishes.length === 0) {
