@@ -1,0 +1,2182 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="color-scheme" content="light">
+    
+    <title>Dịch Vụ Nấu Ăn Phi Long - Báo Giá & Thực Đơn</title>
+
+    <!-- Tailwind CSS, Font Awesome, Supabase JS & html2canvas -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Be Vietnam Pro"', 'sans-serif'],
+                        serif: ['"Playfair Display"', 'serif'],
+                    },
+                    colors: {
+                        jadebg: '#F2F7F4',
+                        ivory: '#FAFBF9',
+                        forest: {
+                            DEFAULT: '#0F3D2E',
+                            dark: '#09271D',
+                            light: '#E7F3EC'
+                        },
+                        pine: '#14532D',
+                        jade: '#059669',
+                        deepwater: '#0A262E',
+                        walnut: '#3D2B1F',
+                        gold: {
+                            DEFAULT: '#C59B43',
+                            bright: '#D4AF37',
+                            soft: '#FBF5E6'
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,500;1,600&display=swap');
+        
+        :root {
+            --bg-jade: #F2F7F4;
+            --forest: #0F3D2E;
+            --deepwater: #0A262E;
+            --gold: #C59B43;
+        }
+
+        body {
+            background-color: var(--bg-jade) !important;
+            color: #132A22 !important;
+            font-family: 'Be Vietnam Pro', sans-serif;
+            overflow-x: hidden;
+        }
+
+        .tab-content { display: none; animation: fadeIn 0.25s ease-out; }
+        .tab-content.active { display: block; }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(6px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        ::-webkit-scrollbar { width: 5px; height: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #B8D0C4; border-radius: 99px; }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* Thanh cuộn danh mục món ăn: ẩn trên mobile, hiện rõ trên máy tính */
+        .category-scroll::-webkit-scrollbar { display: none; }
+        .category-scroll { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @media (min-width: 768px) {
+            .category-scroll {
+                scrollbar-width: thin;
+                scrollbar-color: #C59B43 #E6F0EA;
+                -ms-overflow-style: auto;
+            }
+            .category-scroll::-webkit-scrollbar {
+                display: block;
+                height: 7px;
+            }
+            .category-scroll::-webkit-scrollbar-track {
+                background: #E6F0EA;
+                border-radius: 99px;
+            }
+            .category-scroll::-webkit-scrollbar-thumb {
+                background: #C59B43;
+                border-radius: 99px;
+            }
+            .category-scroll::-webkit-scrollbar-thumb:hover {
+                background: #0F3D2E;
+            }
+        }
+
+        .glass-header {
+            background: rgba(242, 247, 244, 0.92) !important;
+            backdrop-filter: blur(16px);
+            -webkit-backdrop-filter: blur(16px);
+        }
+
+        input, select, button { -webkit-tap-highlight-color: transparent; outline: none; }
+
+        .dish-card {
+            background: #FFFFFF;
+            border-radius: 22px;
+            overflow: hidden;
+            box-shadow: 0 4px 20px rgba(15, 61, 46, 0.05);
+            border: 1px solid rgba(15, 61, 46, 0.12);
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
+        }
+        .dish-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 14px 30px rgba(15, 61, 46, 0.11);
+        }
+        .dish-card.selected-card {
+            border: 2px solid #C59B43;
+            box-shadow: 0 10px 26px rgba(197, 155, 67, 0.2);
+        }
+
+        .custom-modal {
+            display: none; position: fixed; inset: 0; z-index: 999999;
+            background: rgba(10, 38, 46, 0.72);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            justify-content: center; align-items: center; padding: 0.75rem;
+            opacity: 0; transition: opacity 0.25s ease;
+        }
+        .custom-modal.show { display: flex; opacity: 1; }
+        .custom-modal .modal-panel {
+            transform: scale(0.95) translateY(10px);
+            transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .custom-modal.show .modal-panel {
+            transform: scale(1) translateY(0);
+        }
+
+        /* ==================== VIDEO-STYLE SHOWCASE MODAL (LA TABLE x ĐẠI LÂM MỘC) ==================== */
+        .showcase-arch {
+            background: linear-gradient(135deg, #0A262E 0%, #143B2E 52%, #2C221A 100%);
+            border-bottom-left-radius: 50% 100%;
+            border-bottom-right-radius: 50% 100%;
+            position: relative;
+            overflow: hidden;
+        }
+        .showcase-arch::after {
+            content: '';
+            position: absolute;
+            inset: 0;
+            background: radial-gradient(circle at 50% 15%, rgba(212, 175, 55, 0.14) 0%, transparent 65%);
+            pointer-events: none;
+        }
+
+        .showcase-plate {
+            background: radial-gradient(circle at 30% 25%, #FFFFFF 0%, #F7FAF8 75%, #E3ECE7 100%);
+            box-shadow:
+                0 24px 48px -12px rgba(10, 38, 46, 0.42),
+                0 10px 20px -8px rgba(15, 61, 46, 0.24),
+                inset 0 2px 6px rgba(255, 255, 255, 0.96);
+            transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.32s ease;
+            will-change: transform, opacity;
+        }
+        .showcase-plate.plate-spin-out-next {
+            transform: rotate(-28deg) scale(0.85);
+            opacity: 0;
+        }
+        .showcase-plate.plate-spin-out-prev {
+            transform: rotate(28deg) scale(0.85);
+            opacity: 0;
+        }
+        .showcase-plate.plate-pulse {
+            transform: scale(1.06);
+        }
+
+        .showcase-info-anim {
+            transition: opacity 0.28s ease, transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .showcase-info-anim.info-fade {
+            opacity: 0;
+            transform: translateY(10px);
+        }
+
+        /* Thiệp thực đơn xuất ảnh thuần CSS (Đại Lâm Mộc & Vàng Champagne) chống lỗi CORS */
+        #menu-print-area {
+            background: radial-gradient(circle at top right, #F2FBF6 0%, #FFFFFF 55%, #EEF6F1 100%);
+            border: 6px solid #0F3D2E;
+            outline: 1.5px solid #C59B43;
+            outline-offset: -11px;
+            position: relative;
+        }
+
+        .font-elegant { font-family: 'Playfair Display', serif; }
+
+        /* Thanh điều hướng đáy trên Mobile */
+        #mobile-bottom-nav {
+            position: fixed; bottom: 0; left: 0; right: 0;
+            background: rgba(255, 255, 255, 0.96);
+            backdrop-filter: blur(14px);
+            border-top: 1px solid rgba(15, 61, 46, 0.12);
+            display: flex; justify-content: space-around; align-items: center;
+            padding: 10px 8px calc(10px + env(safe-area-inset-bottom)) 8px;
+            z-index: 99990;
+            box-shadow: 0 -6px 24px rgba(15, 61, 46, 0.07);
+        }
+        #mobile-bottom-nav button {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 4px; font-size: 11px; font-weight: 700; color: #647870;
+            background: transparent; border: none; flex: 1; padding: 4px 0;
+            transition: all 0.2s ease; border-radius: 14px;
+        }
+        #mobile-bottom-nav button.active-nav {
+            color: #0F3D2E;
+        }
+        #mobile-bottom-nav button.active-nav i {
+            transform: translateY(-2px) scale(1.12);
+            color: #C59B43;
+        }
+        #mobile-bottom-nav button i { font-size: 19px; transition: transform 0.2s ease; }
+
+        /* Toast thông báo thay thế alert */
+        #toast-box {
+            position: fixed;
+            top: 84px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-16px);
+            z-index: 9999999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        #toast-box.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+        }
+
+        @media (min-width: 768px) { #mobile-bottom-nav { display: none !important; } }
+        @media (max-width: 767px) {
+            #desktop-top-nav { display: none !important; }
+            body { padding-bottom: 140px !important; }
+            footer { display: none !important; }
+        }
+    </style>
+</head>
+<body class="min-h-screen antialiased selection:bg-emerald-200 selection:text-forest-dark">
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-box" class="max-w-[92vw]">
+        <div class="bg-forest text-white px-4 py-2.5 rounded-full shadow-2xl border border-gold/50 flex items-center gap-2 text-xs font-semibold">
+            <i id="toast-icon" class="fa-solid fa-circle-info text-gold-bright"></i>
+            <span id="toast-message">Thông báo</span>
+        </div>
+    </div>
+
+    <!-- HEADER -->
+    <header class="glass-header border-b border-forest/10 sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between gap-3">
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-2xl bg-white p-1 shadow-sm border border-gold/40 flex items-center justify-center shrink-0">
+                    <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo DVNA Phi Long" class="w-full h-full object-contain rounded-xl">
+                </div>
+                <div>
+                    <h1 class="font-elegant text-lg sm:text-2xl font-extrabold tracking-tight text-forest leading-tight">
+                        Dịch Vụ Nấu Ăn Phi Long
+                    </h1>
+                    <p class="text-[11px] font-semibold text-jade flex flex-wrap items-center gap-x-1.5 gap-y-0.5 mt-0.5">
+                        <span class="text-gold font-bold">Tiệc ngon, trọn niềm vui</span>
+                        <span class="opacity-40 hidden sm:inline">•</span>
+                        <span class="inline-flex flex-wrap items-center gap-x-1 text-forest/90">
+                            <i class="fa-solid fa-phone text-[10px] text-gold"></i>
+                            <a href="tel:0909050617" class="font-bold hover:text-jade hover:underline">0909.05.06.17</a>
+                            <span class="opacity-50">-</span>
+                            <a href="tel:0348626367" class="font-bold hover:text-jade hover:underline">0348.62.63.67</a>
+                            <span class="opacity-50">-</span>
+                            <a href="tel:0348425315" class="font-bold hover:text-jade hover:underline">0348.425.315</a>
+                        </span>
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex items-center gap-2.5 shrink-0">
+                <button type="button" onclick="openSuggestModal()" class="hidden md:flex bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-forest/20 items-center gap-2 hover:brightness-110 active:scale-95 transition-all cursor-pointer text-xs uppercase tracking-wider border border-gold/30">
+                    <i class="fa-solid fa-wand-magic-sparkles text-gold-bright"></i> Gợi Ý Món Độc Đáo
+                </button>
+                <button type="button" onclick="openCartModal()" class="hidden md:flex bg-gold hover:bg-[#B38932] text-forest-dark font-extrabold px-4 py-2.5 rounded-xl shadow-md shadow-gold/25 items-center gap-2 active:scale-95 transition-all cursor-pointer text-xs">
+                    <i class="fa-solid fa-clipboard-list"></i>
+                    <span>Thực Đơn</span>
+                    <span id="desktop-cart-badge" class="bg-forest text-gold-bright font-black px-2 py-0.5 rounded-full text-[11px]">0</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- DESKTOP NAV -->
+    <nav id="desktop-top-nav" class="bg-white/90 backdrop-blur-md border-b border-forest/10 sticky top-[69px] sm:top-[73px] z-40">
+        <div class="max-w-7xl mx-auto px-4 flex items-center justify-between">
+            <div class="flex gap-1">
+                <button type="button" onclick="switchTab('tab-dishes')" id="btn-tab-dishes" class="tab-btn active px-5 py-3.5 font-bold text-sm border-b-2 border-forest text-forest flex items-center gap-2 transition-all cursor-pointer">
+                    <i class="fa-solid fa-utensils text-gold"></i> Khám Phá & Chọn Món
+                </button>
+                <button type="button" onclick="switchTab('tab-sample-menus')" id="btn-tab-sample-menus" class="tab-btn px-5 py-3.5 font-semibold text-sm border-b-2 border-transparent text-slate-500 hover:text-forest flex items-center gap-2 transition-all cursor-pointer">
+                    <i class="fa-solid fa-crown text-gold"></i> 20 Thực Đơn Cưới Mẫu
+                </button>
+            </div>
+            <span class="text-xs text-forest/80 font-medium hidden lg:inline-flex items-center gap-1.5">
+                <i class="fa-solid fa-circle-check text-jade"></i> Trọn gói rạp, bàn ghế, chén đũa, nước ngọt & phục vụ
+            </span>
+        </div>
+    </nav>
+
+    <!-- MAIN CONTENT -->
+    <main class="max-w-7xl mx-auto px-3.5 sm:px-6 py-4 sm:py-6 space-y-5 relative">
+
+        <!-- TAB 1: CHỌN MÓN -->
+        <div id="tab-dishes" class="tab-content active space-y-4">
+
+            <!-- TÌM KIẾM + DANH MỤC MÓN ĂN -->
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-forest/10 shadow-sm space-y-3.5">
+                <!-- Ô tìm kiếm món -->
+                <div class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-forest/45 text-xs"></i>
+                    <input type="text" id="dish-search-input" oninput="handleSearchDishes()" placeholder="Tìm nhanh món: tôm, bò, lẩu, đồ nguội..." class="w-full bg-jadebg border border-forest/15 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-medium text-forest placeholder:text-slate-400 focus:border-jade focus:bg-white transition-all">
+                    <button type="button" id="clear-search-btn" onclick="clearSearchDishes()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-forest cursor-pointer">
+                        <i class="fa-solid fa-circle-xmark text-sm"></i>
+                    </button>
+                </div>
+
+                <!-- Danh mục món ăn (có thanh cuộn + nút mũi tên trên máy tính) -->
+                <div class="relative flex items-center gap-1.5">
+                    <button type="button" onclick="scrollCategoryMenu(-260)" aria-label="Cuộn trái" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-jadebg border border-forest/15 text-forest hover:bg-forest hover:text-gold-bright items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                        <i class="fa-solid fa-chevron-left text-xs"></i>
+                    </button>
+                    <div id="dish-category-filters" class="category-scroll flex overflow-x-auto gap-2 pb-1 md:pb-2 snap-x flex-1"></div>
+                    <button type="button" onclick="scrollCategoryMenu(260)" aria-label="Cuộn phải" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-jadebg border border-forest/15 text-forest hover:bg-forest hover:text-gold-bright items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                        <i class="fa-solid fa-chevron-right text-xs"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Banner Gợi ý nhanh trên mobile (Gradient Thủy sinh Mộc) -->
+            <div onclick="openSuggestModal()" class="md:hidden bg-gradient-to-r from-deepwater via-forest to-[#165B43] rounded-2xl p-3.5 text-white flex items-center justify-between gap-3 shadow-md border border-gold/30 cursor-pointer active:scale-[0.99] transition-transform">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-white/10 backdrop-blur-sm border border-gold/30 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-wand-magic-sparkles text-gold-bright text-lg"></i>
+                    </div>
+                    <div>
+                        <p class="text-xs font-extrabold uppercase tracking-wide">Chưa biết chọn món gì?</p>
+                        <p class="text-[11px] text-emerald-100/90">Nhập ngân sách — AI tự lên mâm tiệc chuẩn vị</p>
+                    </div>
+                </div>
+                <i class="fa-solid fa-chevron-right text-gold-bright text-sm pr-1"></i>
+            </div>
+
+            <!-- Lưới món ăn -->
+            <div id="dishes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
+                <div class="col-span-full py-16 text-center text-slate-400">
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-jade mb-3"></i>
+                    <p class="text-xs font-semibold text-forest/70">Đang tải thực đơn Phi Long...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- TAB 2: THỰC ĐƠN CƯỚI MẪU -->
+        <div id="tab-sample-menus" class="tab-content space-y-5">
+            <div class="bg-white p-4 sm:p-6 rounded-3xl border border-forest/10 shadow-sm space-y-4">
+                <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-forest/10 pb-4">
+                    <div>
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-forest bg-forest-light border border-forest/15 px-2.5 py-1 rounded-full">Gợi ý trọn gói</span>
+                        <h2 class="font-elegant text-xl sm:text-2xl font-bold text-forest mt-1.5">Bộ Sưu Tập 20 Thực Đơn Cưới Mẫu</h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Phối món hài hòa không trùng nguyên liệu, đã bao gồm đầy đủ chi phí bàn tiệc.</p>
+                    </div>
+                    <button type="button" onclick="generateSampleMenus()" class="w-full md:w-auto bg-gradient-to-r from-forest to-pine text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:brightness-110 shadow-sm transition-all shrink-0 flex items-center justify-center gap-2 cursor-pointer active:scale-95 border border-gold/30">
+                        <i class="fa-solid fa-shuffle text-gold-bright"></i> Phối 20 Mẫu Mới
+                    </button>
+                </div>
+
+                <!-- Bộ lọc phân khúc -->
+                <div id="sample-tier-filters" class="flex flex-wrap gap-2">
+                    <button type="button" onclick="filterSampleTier('Tất cả')" data-tier="Tất cả" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-forest text-white cursor-pointer transition-all">Tất cả (20)</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn Tiêu Chuẩn')" data-tier="Thực Đơn Tiêu Chuẩn" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-jadebg text-forest/80 hover:bg-forest-light cursor-pointer transition-all">Tiêu Chuẩn</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn Cao Cấp')" data-tier="Thực Đơn Cao Cấp" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-jadebg text-forest/80 hover:bg-forest-light cursor-pointer transition-all">Cao Cấp</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn VIP')" data-tier="Thực Đơn VIP" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-jadebg text-forest/80 hover:bg-forest-light cursor-pointer transition-all">VIP Đẳng Cấp</button>
+                </div>
+
+                <div id="sample-menus-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pt-1"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- THANH GIỎ HÀNG NỔI (FLOATING SUMMARY BAR) -->
+    <div id="floating-cart-bar" class="fixed bottom-[74px] md:bottom-6 left-1/2 -translate-x-1/2 z-[99980] w-[calc(100%-24px)] max-w-md transition-all duration-300 hidden">
+        <div onclick="openCartModal()" class="bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white rounded-2xl px-4 py-3 shadow-2xl shadow-forest/35 border border-gold/50 flex items-center justify-between gap-3 cursor-pointer hover:brightness-110 active:scale-[0.98] transition-all">
+            <div class="flex items-center gap-3">
+                <div class="relative w-10 h-10 rounded-xl bg-gold text-forest-dark flex items-center justify-center shrink-0 shadow-inner">
+                    <i class="fa-solid fa-clipboard-list text-lg"></i>
+                    <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-white text-forest text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full shadow">0</span>
+                </div>
+                <div>
+                    <p class="text-[10px] text-gold-bright font-bold uppercase tracking-wider">Tạm tính / Bàn trọn gói</p>
+                    <p id="floating-cart-price" class="text-base font-black text-white leading-tight">0 đ</p>
+                </div>
+            </div>
+            <div class="bg-white/15 border border-white/15 px-3 py-2 rounded-xl text-xs font-extrabold flex items-center gap-1.5 shrink-0">
+                <span>Xem & Lưu</span>
+                <i class="fa-solid fa-arrow-right text-gold-bright"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER DESKTOP -->
+    <footer class="bg-deepwater text-emerald-100/75 text-center py-4 text-[11px] mt-16 border-t border-gold/25">
+        <p>© 2026 <b class="text-gold-bright">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: <a href="tel:0909050617" class="hover:text-gold-bright">0909.05.06.17</a> - <a href="tel:0348626367" class="hover:text-gold-bright">0348.62.63.67</a> - <a href="tel:0348425315" class="hover:text-gold-bright">0348.425.315</a></p>
+    </footer>
+
+    <!-- ==================== MODAL 1: VIDEO-STYLE INTERACTIVE DISH SHOWCASE MODAL ==================== -->
+    <div id="image-modal" class="custom-modal" onclick="if(event.target === this) closeModal('image-modal')">
+        <div class="modal-panel bg-ivory rounded-[28px] w-full max-w-3xl max-h-[94vh] flex flex-col overflow-hidden shadow-2xl border border-gold/30 relative" onclick="event.stopPropagation()">
+            
+            <!-- PHẦN VÒM GỖ & NGỌC LỤC BẢO PHÍA TRÊN -->
+            <div class="showcase-arch w-full pt-3.5 pb-24 sm:pb-28 px-4 sm:px-6 shrink-0">
+                <!-- Header bên trong Modal -->
+                <div class="relative z-10 flex items-center justify-between gap-2">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-8 h-8 rounded-full bg-white/95 p-0.5 border border-gold/60 shadow shrink-0 flex items-center justify-center">
+                            <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo Phi Long" class="w-full h-full object-contain rounded-full">
+                        </div>
+                        <span class="text-[11px] sm:text-xs font-extrabold tracking-[0.18em] text-gold-bright uppercase truncate">
+                            DỊCH VỤ NẤU ĂN PHI LONG
+                        </span>
+                    </div>
+                    <button type="button" onclick="closeModal('image-modal')" aria-label="Đóng cửa sổ" class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold text-white hover:text-forest-dark border border-white/20 flex items-center justify-center cursor-pointer transition-all shrink-0">
+                        <i class="fa-solid fa-xmark text-base"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- KHU VỰC ĐĨA SỨ TRÒN + THÔNG TIN MÓN (CUỘN MƯỢT NẾU MÀN HÌNH NHỎ) -->
+            <div id="showcase-swipe-zone" class="flex-1 overflow-y-auto px-4 sm:px-8 pb-4 -mt-20 sm:-mt-24 relative z-20 select-none">
+                
+                <!-- Hàng trung tâm: Tagline trái + Mũi tên Trái + Đĩa sứ tròn + Mũi tên Phải -->
+                <div class="flex items-center justify-center gap-2 sm:gap-5 relative">
+                    
+                    <!-- Tagline bên trái (hiện trên Tablet/Desktop) -->
+                    <div class="hidden md:flex flex-col items-start justify-center w-36 shrink-0 text-left pr-1 pt-12">
+                        <p class="font-elegant italic text-base text-forest/90 leading-snug">
+                            Tinh hoa từ<br>điều giản dị.
+                        </p>
+                        <span class="w-8 h-[1.5px] bg-gold my-2"></span>
+                        <span id="modal-category-badge" class="inline-block bg-forest-light border border-forest/15 text-forest text-[10px] font-extrabold uppercase tracking-wider px-2.5 py-1 rounded-full"></span>
+                    </div>
+
+                    <!-- Nút mũi tên Trái -->
+                    <button type="button" id="showcase-prev-btn" onclick="navigateShowcase(-1)" aria-label="Món trước" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-forest text-forest hover:text-gold-bright border border-gold/35 shadow-lg flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 z-10">
+                        <i class="fa-solid fa-chevron-left text-sm"></i>
+                    </button>
+
+                    <!-- Đĩa sứ tròn trung tâm -->
+                    <div id="showcase-plate" onclick="pulseShowcasePlate()" class="showcase-plate w-48 h-48 sm:w-60 sm:h-60 rounded-full p-2.5 cursor-pointer shrink-0 relative group" title="Chạm để xem rõ món">
+                        <div class="w-full h-full rounded-full overflow-hidden relative bg-jadebg ring-1 ring-forest/10">
+                            <img id="modal-img" src="" alt="Chi tiết món ăn" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105">
+                        </div>
+                    </div>
+
+                    <!-- Nút mũi tên Phải -->
+                    <button type="button" id="showcase-next-btn" onclick="navigateShowcase(1)" aria-label="Món tiếp theo" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full bg-white/95 hover:bg-forest text-forest hover:text-gold-bright border border-gold/35 shadow-lg flex items-center justify-center transition-all active:scale-95 cursor-pointer shrink-0 z-10">
+                        <i class="fa-solid fa-chevron-right text-sm"></i>
+                    </button>
+
+                    <!-- Cân đối bên phải trên Desktop -->
+                    <div class="hidden md:flex flex-col items-end justify-center w-36 shrink-0 text-right pl-1 pt-12">
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-gold">Trọn gói tận nơi</span>
+                        <p id="showcase-counter" class="text-xs font-bold text-forest/70 mt-1">01 / 01</p>
+                    </div>
+                </div>
+
+                <!-- Thông tin chi tiết món ở giữa -->
+                <div id="showcase-info-box" class="showcase-info-anim text-center max-w-xl mx-auto mt-4 sm:mt-5 space-y-2.5">
+                    <!-- Badge danh mục trên mobile -->
+                    <div class="flex md:hidden items-center justify-center gap-2">
+                        <span id="modal-category-badge-mobile" class="inline-block bg-forest-light border border-forest/15 text-forest text-[10px] font-extrabold uppercase tracking-wider px-3 py-0.5 rounded-full"></span>
+                        <span id="showcase-counter-mobile" class="text-[11px] font-bold text-slate-400">01 / 01</span>
+                    </div>
+
+                    <h3 id="modal-title" class="font-elegant text-2xl sm:text-3xl font-bold text-forest leading-tight px-2"></h3>
+                    <p id="modal-desc" class="text-xs sm:text-[13px] text-slate-600 leading-relaxed max-w-md mx-auto"></p>
+
+                    <!-- Nút CTA chính -->
+                    <div id="modal-action-wrap" class="pt-2 flex flex-col sm:flex-row items-center justify-center gap-2.5"></div>
+                </div>
+            </div>
+
+            <!-- THANH TRƯỢT MÓN ĂN BÊN DƯỚI (GIỐNG VIDEO MẪU) -->
+            <div class="bg-white/95 border-t border-forest/10 px-4 sm:px-6 py-3 shrink-0">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-[10px] font-extrabold uppercase tracking-wider text-forest/65 flex items-center gap-1.5">
+                        <i class="fa-solid fa-utensils text-gold"></i> Chạm để chuyển món nhanh
+                    </span>
+                    <span class="text-[10px] text-slate-400 hidden sm:inline">Hỗ trợ phím mũi tên ← → hoặc vuốt tay</span>
+                </div>
+                <div id="showcase-bottom-strip" class="no-scrollbar flex items-center gap-2.5 overflow-x-auto pb-1 scroll-smooth">
+                    <!-- Render tự động danh sách đĩa tròn nhỏ -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: AI GỢI Ý MÓN ĐỘC ĐÁO THEO GIÁ -->
+    <div id="suggest-modal" class="custom-modal" onclick="if(event.target === this) closeModal('suggest-modal')">
+        <div class="modal-panel bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gold/30 relative" onclick="event.stopPropagation()">
+            <!-- Header Modal -->
+            <div class="bg-gradient-to-r from-deepwater via-forest to-[#165B43] px-5 py-4 text-white flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-2.5">
+                    <div class="w-9 h-9 rounded-xl bg-white/10 border border-gold/30 flex items-center justify-center">
+                        <i class="fa-solid fa-wand-magic-sparkles text-gold-bright"></i>
+                    </div>
+                    <div>
+                        <h2 class="text-sm font-black uppercase tracking-wider">Gợi Ý Mâm Tiệc Theo Giá</h2>
+                        <p class="text-[11px] text-emerald-100/90">Tự động phối món theo ngân sách & đơn giá từng món</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeModal('suggest-modal')" class="text-white/75 hover:text-gold-bright text-2xl cursor-pointer">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+
+            <!-- Body Modal -->
+            <div class="p-5 overflow-y-auto space-y-4">
+                <!-- Chọn nhanh mức giá -->
+                <div>
+                    <label class="block text-[11px] font-extrabold text-forest/70 uppercase tracking-wider mb-2">Chọn hoặc nhập ngân sách / bàn</label>
+                    <div class="flex flex-wrap gap-1.5 mb-2.5">
+                        <button type="button" onclick="setQuickBudget(1500000, this)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-jadebg border border-forest/15 text-forest hover:border-gold hover:bg-forest-light cursor-pointer transition-all">1.5 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(1800000, this)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-jadebg border border-forest/15 text-forest hover:border-gold hover:bg-forest-light cursor-pointer transition-all">1.8 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(2000000, this)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-jadebg border border-forest/15 text-forest hover:border-gold hover:bg-forest-light cursor-pointer transition-all">2.0 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(2500000, this)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-jadebg border border-forest/15 text-forest hover:border-gold hover:bg-forest-light cursor-pointer transition-all">2.5 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(3000000, this)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-jadebg border border-forest/15 text-forest hover:border-gold hover:bg-forest-light cursor-pointer transition-all">3.0 Triệu</button>
+                    </div>
+                    <div class="relative">
+                        <input type="number" id="ai-target-price" placeholder="Nhập số tiền mong muốn (VD: 1700000)" inputmode="numeric" class="w-full bg-jadebg border border-forest/20 rounded-xl px-4 py-3 text-sm font-black text-forest focus:border-jade focus:bg-white transition-all" oninput="updatePricePreview()">
+                        <span id="price-preview" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-forest bg-gold-soft border border-gold/40 px-2.5 py-1 rounded-lg">
+                            <span id="price-preview-text"></span>
+                        </span>
+                    </div>
+                </div>
+
+                <button type="button" onclick="runAISuggestion()" class="w-full bg-gold hover:bg-[#B38932] text-forest-dark font-extrabold py-3.5 rounded-xl shadow-md shadow-gold/25 active:scale-[0.99] transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                    <i class="fa-solid fa-bolt"></i> Phối Mâm Tiệc Ngay
+                </button>
+
+                <!-- Khu vực kết quả gợi ý -->
+                <div id="ai-result-area" class="hidden border-t border-forest/10 pt-4 space-y-3">
+                    <div class="flex justify-between items-center bg-jadebg p-3 rounded-2xl border border-gold/35">
+                        <div>
+                            <span class="block text-[10px] font-bold text-slate-500 uppercase">Tổng báo giá dự kiến / Bàn</span>
+                            <span class="text-[10px] text-jade italic">Bấm <i class="fa-solid fa-arrows-rotate"></i> để đổi riêng từng món</span>
+                        </div>
+                        <span id="ai-total-price" class="text-lg font-black text-forest bg-white px-3 py-1 rounded-xl border border-gold/40 shadow-sm"></span>
+                    </div>
+
+                    <ul id="ai-suggested-list" class="space-y-2"></ul>
+                    <div id="ai-status-label"></div>
+
+                    <button type="button" onclick="event.preventDefault(); applySuggestionToCart()" class="w-full bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white font-extrabold py-3.5 rounded-xl shadow-md hover:brightness-110 transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2 border border-gold/30">
+                        <i class="fa-solid fa-check-double text-gold-bright"></i> Chốt Menu Này & Xem Báo Giá
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: GIỎ HÀNG / THỰC ĐƠN HIỆN TẠI -->
+    <div id="cart-modal" class="custom-modal" onclick="if(event.target === this) closeModal('cart-modal')">
+        <div class="modal-panel bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl border border-gold/30 relative" onclick="event.stopPropagation()">
+            <div class="bg-jadebg px-5 py-4 border-b border-forest/10 flex items-center justify-between shrink-0">
+                <div>
+                    <h2 class="font-elegant text-lg font-extrabold text-forest flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-gold"></i> Thực Đơn Của Bạn
+                    </h2>
+                    <p class="text-[11px] text-slate-500">Kiểm tra món, tùy chỉnh dịch vụ và xuất thiệp báo giá</p>
+                </div>
+                <button type="button" onclick="closeModal('cart-modal')" class="text-slate-400 hover:text-forest text-2xl cursor-pointer">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4">
+                <ul id="cart-list-container" class="space-y-1"></ul>
+
+                <div class="bg-jadebg p-4 rounded-2xl border border-forest/10 space-y-2.5">
+                    <h3 class="text-[11px] font-extrabold text-forest uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-pen text-gold"></i> Thông Tin Nhận Báo Giá
+                    </h3>
+                    <input type="text" id="cust-name" placeholder="Tên khách hàng (Bắt buộc)" class="w-full text-xs bg-white border border-forest/15 rounded-xl px-3.5 py-2.5 focus:border-jade font-semibold text-forest">
+                    <input type="tel" id="cust-phone" placeholder="Số điện thoại (Bắt buộc)" class="w-full text-xs bg-white border border-forest/15 rounded-xl px-3.5 py-2.5 focus:border-jade font-semibold text-forest">
+                    <textarea id="cust-address" placeholder="Địa chỉ / Ngày đãi tiệc dự kiến (Tùy chọn)" rows="1" class="w-full text-xs bg-white border border-forest/15 rounded-xl px-3.5 py-2.5 focus:border-jade font-semibold text-forest"></textarea>
+                </div>
+
+                <div class="bg-gradient-to-br from-forest-light to-gold-soft/70 p-4 rounded-2xl border border-gold/40 text-center">
+                    <span class="text-[11px] font-extrabold text-forest uppercase tracking-wider block">Tổng Báo Giá / Bàn</span>
+                    <span id="cart-total-price" class="text-2xl font-black text-forest block my-0.5">0 đ</span>
+                    <span id="cart-total-note" class="text-[10px] text-slate-600 italic block font-medium">
+                        <i class="fa-solid fa-circle-check text-jade"></i> Đã bao gồm đầy đủ rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...
+                    </span>
+                </div>
+            </div>
+
+            <div class="px-5 py-3.5 bg-white border-t border-forest/10 flex items-center justify-between gap-3 shrink-0">
+                <button type="button" onclick="clearCart()" class="bg-rose-50 text-rose-600 font-bold py-2.5 px-4 rounded-xl text-xs hover:bg-rose-100 cursor-pointer flex items-center gap-1.5">
+                    <i class="fa-solid fa-trash-can"></i> Xóa Hết
+                </button>
+                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); processOrderAndDownload()" class="flex-1 bg-gradient-to-r from-deepwater via-forest to-jade text-white font-extrabold py-3 px-4 rounded-xl text-xs hover:brightness-110 shadow-md flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wide border border-gold/30">
+                    <i class="fa-solid fa-download text-gold-bright"></i> Lưu & Xuất Ảnh Thực Đơn
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 4: CHI TIẾT THỰC ĐƠN MẪU -->
+    <div id="sample-detail-modal" class="custom-modal" onclick="if(event.target === this) closeModal('sample-detail-modal')">
+        <div class="modal-panel bg-white rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl border border-gold/30 relative" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-deepwater via-forest to-[#165B43] px-5 py-4 text-white flex items-start justify-between shrink-0">
+                <div>
+                    <span id="sd-modal-tier" class="text-[10px] font-extrabold uppercase tracking-widest text-gold-bright"></span>
+                    <h2 id="sd-modal-title" class="font-elegant text-xl font-bold mt-0.5"></h2>
+                </div>
+                <button type="button" onclick="closeModal('sample-detail-modal')" class="text-white/75 hover:text-gold-bright text-2xl cursor-pointer">
+                    <i class="fa-solid fa-circle-xmark"></i>
+                </button>
+            </div>
+
+            <div class="p-5 overflow-y-auto space-y-4">
+                <div id="sd-modal-price-box" class="hidden text-center border border-dashed border-gold/50 bg-forest-light/70 p-3 rounded-2xl">
+                    <span id="sd-modal-price" class="text-forest font-black text-xl block"></span>
+                    <span class="text-[10px] text-slate-600 italic mt-0.5 block"><i class="fa-solid fa-circle-check text-jade"></i> Đã bao gồm rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...</span>
+                </div>
+
+                <ul id="sd-modal-list" class="space-y-1"></ul>
+            </div>
+
+            <div class="p-4 border-t border-forest/10 bg-jadebg flex gap-2.5 shrink-0">
+                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openDownloadModalFromSampleDetail()" class="bg-white text-forest border border-forest/20 font-bold px-4 py-3 rounded-xl text-xs hover:bg-forest-light cursor-pointer flex items-center gap-1.5 shadow-sm">
+                    <i class="fa-solid fa-camera-retro text-gold"></i> Xuất Ảnh
+                </button>
+                <button type="button" onclick="event.preventDefault(); applySampleToCart()" class="flex-1 bg-gold hover:bg-[#B38932] text-forest-dark font-extrabold py-3 rounded-xl shadow-md transition-colors cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-1.5">
+                    <i class="fa-solid fa-check-double"></i> Chọn Menu Này
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 5: XEM & TẢI ẢNH THIỆP THỰC ĐƠN (ĐẠI LÂM MỘC & VÀNG CHAMPAGNE) -->
+    <div id="download-modal" class="custom-modal" onclick="if(event.target === this) closeModal('download-modal')">
+        <button type="button" onclick="closeModal('download-modal')" class="fixed top-5 right-5 text-white text-3xl opacity-85 hover:opacity-100 cursor-pointer z-[999999]">
+            <i class="fa-solid fa-circle-xmark"></i>
+        </button>
+        
+        <div class="flex flex-col items-center justify-start h-full w-full max-w-sm md:max-w-md mx-auto p-4 overflow-y-auto" onclick="event.stopPropagation()">
+            <div class="w-full my-auto pb-24 pt-8">
+                <div id="menu-print-area" class="w-full p-6 md:p-8 rounded-2xl shadow-2xl bg-white">
+                    <div class="text-center mb-4 border-b border-gold/40 pb-3.5">
+                        <p class="text-[9px] font-bold text-gold uppercase tracking-[0.25em] mb-1">Ẩm Thực Tiệc Cưới</p>
+                        <h1 class="font-elegant text-xl md:text-2xl font-extrabold text-forest tracking-wide">Dịch Vụ Nấu Ăn Phi Long</h1>
+                        <p class="text-[10px] font-bold text-jade tracking-wider mt-1">TIỆC NGON, TRỌN NIỀM VUI</p>
+                        <p class="text-[10px] font-extrabold text-forest tracking-wide mt-0.5">ĐT: 0909.05.06.17 - 0348.62.63.67 - 0348.425.315</p>
+                    </div>
+
+                    <div class="text-center mb-5">
+                        <h2 id="print-menu-title" class="inline-block text-xs font-black uppercase bg-forest-light py-1.5 px-6 rounded-full text-forest border border-gold/60 tracking-[0.15em]">THỰC ĐƠN ĐÃI TIỆC</h2>
+                    </div>
+
+                    <div class="px-1">
+                        <ul id="print-menu-list" class="space-y-3.5 text-[12px] font-bold text-slate-800 leading-relaxed"></ul>
+                    </div>
+
+                    <div class="mt-6 text-center relative border-t border-gold/40 pt-4 pb-1">
+                        <h3 class="text-base md:text-lg font-elegant italic text-forest font-bold tracking-wide">Trân Trọng Cảm Ơn Quý Khách</h3>
+                        <p class="text-[9px] text-gold font-extrabold mt-1 uppercase tracking-[0.18em]">Kính chúc Quý Khách ngon miệng & hạnh phúc</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <button type="button" id="btn-final-download" onclick="event.preventDefault(); event.stopPropagation(); downloadMenuImageOnly()" class="fixed bottom-6 right-6 md:bottom-10 md:right-10 bg-gold text-forest-dark px-5 h-14 rounded-full shadow-2xl flex items-center gap-2 hover:bg-gold-bright transition-transform hover:scale-105 border-2 border-white z-[99999] cursor-pointer font-extrabold text-xs uppercase tracking-wider">
+            <i class="fa-solid fa-download text-base"></i> Tải Ảnh
+        </button>
+    </div>
+
+    <!-- MOBILE BOTTOM NAV -->
+    <div id="mobile-bottom-nav">
+        <button type="button" class="active-nav" onclick="switchTab('tab-dishes')">
+            <i class="fa-solid fa-utensils"></i><span>Chọn Món</span>
+        </button>
+        <button type="button" onclick="openSuggestModal()">
+            <i class="fa-solid fa-wand-magic-sparkles"></i><span>Gợi Ý AI</span>
+        </button>
+        <button type="button" onclick="switchTab('tab-sample-menus')">
+            <i class="fa-solid fa-crown"></i><span>Thực Đơn Mẫu</span>
+        </button>
+    </div>
+
+    <script>
+        // --- CẤU HÌNH SUPABASE & TELEGRAM (GIỮ NGUYÊN 100%) ---
+        const SUPABASE_URL = "https://bspmwdqsylxksentufch.supabase.co";
+        const SUPABASE_KEY = "sb_publishable_WP5SkUmNvNV-5Wnu7c8N4A_LSUOU0hZ";
+        const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+        const TELEGRAM_BOT_TOKEN = "8580811533:AAE1IMKPv3QG3TD2fLK2dBp-yYGt29phNZ8";
+        const TELEGRAM_CHAT_ID = "-5197568749";
+
+        let dishesList = [];
+        let currentDisplayedDishes = []; // Lưu danh sách món đang hiển thị cho modal video-style
+        let activeDishCategory = "Tất cả";
+        let searchQuery = "";
+        let cartDishes = [];
+        let generatedSampleMenus = [];
+        let activeSampleTier = "Tất cả";
+        let currentSelectedSampleMenuId = null;
+
+        // Trạng thái của Video-Style Showcase Modal
+        let showcaseCurrentIndex = 0;
+        let showcaseAnimating = false;
+
+        let aiSuggestedDishIds = [];
+        let aiSelectedFixedCostKeys = [];
+        let cartSelectedFixedCostKeys = [];
+
+        let globalFixedCostPerTable = 0;
+        let globalFixedCostsList = [];
+
+        // --- THÔNG BÁO TOAST (THAY THẾ ALERT) ---
+        let toastTimer = null;
+        function showToast(message, type = 'info') {
+            const box = document.getElementById('toast-box');
+            const msgEl = document.getElementById('toast-message');
+            const iconEl = document.getElementById('toast-icon');
+            if (!box || !msgEl) return;
+
+            msgEl.textContent = message;
+            if (type === 'warn') {
+                iconEl.className = 'fa-solid fa-triangle-exclamation text-amber-300';
+            } else if (type === 'success') {
+                iconEl.className = 'fa-solid fa-circle-check text-emerald-300';
+            } else {
+                iconEl.className = 'fa-solid fa-circle-info text-gold-bright';
+            }
+
+            box.classList.add('show');
+            clearTimeout(toastTimer);
+            toastTimer = setTimeout(() => box.classList.remove('show'), 2800);
+        }
+
+        // --- TIỆN ÍCH CHUNG ---
+        function normalizeCategoryText(str) {
+            return String(str || "").toLowerCase().replace(/\s+/g, ' ').trim();
+        }
+
+        function isMonPhuDoNguoi(dish) {
+            if (!dish) return false;
+            const cat = normalizeCategoryText(dish.category);
+            return cat === "món phụ đồ nguội" || (cat.includes("món phụ") && cat.includes("đồ nguội")) || cat.includes("phụ đồ nguội");
+        }
+
+        function scrollCategoryMenu(amount) {
+            const filterContainer = document.getElementById('dish-category-filters');
+            if (filterContainer) {
+                filterContainer.scrollBy({ left: amount, behavior: 'smooth' });
+            }
+        }
+
+        function setQuickBudget(amount, btnEl) {
+            document.getElementById('ai-target-price').value = amount;
+            updatePricePreview();
+            document.querySelectorAll('.budget-chip').forEach(btn => {
+                btn.classList.remove('bg-forest', 'text-white', 'border-forest');
+                btn.classList.add('bg-jadebg', 'text-forest', 'border-forest/15');
+            });
+            if (btnEl) {
+                btnEl.classList.remove('bg-jadebg', 'text-forest', 'border-forest/15');
+                btnEl.classList.add('bg-forest', 'text-white', 'border-forest');
+            }
+        }
+
+        function updatePricePreview() {
+            const input = document.getElementById('ai-target-price');
+            const preview = document.getElementById('price-preview');
+            const previewText = document.getElementById('price-preview-text');
+            const val = parseFloat(input.value) || 0;
+            if (val > 0) {
+                previewText.innerText = val.toLocaleString('vi-VN') + ' đ';
+                preview.classList.remove('hidden');
+            } else {
+                preview.classList.add('hidden');
+            }
+        }
+
+        // ==================== VIDEO-STYLE INTERACTIVE SHOWCASE MODAL LOGIC ====================
+
+        function openImageModal(dishId, isMonPhu = false) {
+            // Đảm bảo danh sách duyệt luôn có dữ liệu
+            if (!currentDisplayedDishes || currentDisplayedDishes.length === 0) {
+                currentDisplayedDishes = dishesList.filter(d => d && d.name);
+            }
+
+            let foundIdx = currentDisplayedDishes.findIndex(d => String(d.id) === String(dishId));
+            if (foundIdx === -1) {
+                const fallbackDish = dishesList.find(d => String(d.id) === String(dishId));
+                if (!fallbackDish) return;
+                currentDisplayedDishes = [fallbackDish];
+                foundIdx = 0;
+            }
+
+            showcaseCurrentIndex = foundIdx;
+            updateShowcaseView(false);
+            renderShowcaseBottomStrip();
+
+            document.getElementById('image-modal').classList.add('show');
+            document.body.style.overflow = 'hidden';
+        }
+
+        function updateShowcaseView(animate = false, direction = 1) {
+            const dish = currentDisplayedDishes[showcaseCurrentIndex];
+            if (!dish) return;
+
+            const isSubDish = isMonPhuDoNguoi(dish);
+            const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80";
+            const desc = dish.description || dynamicExplanationGenerator(dish.name, dish.id);
+            const catText = dish.category || "Món Ngon";
+            const counterStr = `${String(showcaseCurrentIndex + 1).padStart(2, '0')} / ${String(currentDisplayedDishes.length).padStart(2, '0')}`;
+
+            const applyContent = () => {
+                const imgEl = document.getElementById('modal-img');
+                imgEl.src = imgUrl;
+                imgEl.alt = dish.name;
+                imgEl.onerror = function() {
+                    this.onerror = null;
+                    this.src = "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80";
+                };
+
+                document.getElementById('modal-title').innerText = dish.name;
+                document.getElementById('modal-desc').innerText = desc;
+                document.getElementById('modal-category-badge').innerText = catText;
+                document.getElementById('modal-category-badge-mobile').innerText = catText;
+                document.getElementById('showcase-counter').innerText = counterStr;
+                document.getElementById('showcase-counter-mobile').innerText = counterStr;
+
+                // Ẩn mờ mũi tên nếu chỉ có 1 món
+                const isSingle = currentDisplayedDishes.length <= 1;
+                document.getElementById('showcase-prev-btn').classList.toggle('opacity-40', isSingle);
+                document.getElementById('showcase-next-btn').classList.toggle('opacity-40', isSingle);
+
+                renderShowcaseActionButtons(dish, isSubDish);
+                highlightShowcaseStripItem();
+            };
+
+            if (!animate) {
+                applyContent();
+                return;
+            }
+
+            if (showcaseAnimating) return;
+            showcaseAnimating = true;
+
+            const plateEl = document.getElementById('showcase-plate');
+            const infoEl = document.getElementById('showcase-info-box');
+            const spinClass = direction >= 0 ? 'plate-spin-out-next' : 'plate-spin-out-prev';
+
+            plateEl.classList.add(spinClass);
+            infoEl.classList.add('info-fade');
+
+            setTimeout(() => {
+                applyContent();
+                plateEl.classList.remove(spinClass);
+                infoEl.classList.remove('info-fade');
+                setTimeout(() => { showcaseAnimating = false; }, 320);
+            }, 220);
+        }
+
+        function renderShowcaseActionButtons(dish, isSubDish) {
+            const actionWrap = document.getElementById('modal-action-wrap');
+            if (isSubDish) {
+                actionWrap.innerHTML = `
+                    <div class="w-full max-w-md py-3 px-4 rounded-2xl text-xs font-bold bg-jadebg text-forest/75 border border-forest/15 text-center">
+                        <i class="fa-solid fa-eye text-gold mr-1.5"></i> Món phụ đi kèm mâm đồ nguội (Chỉ xem minh họa, không chọn lẻ)
+                    </div>
+                `;
+                return;
+            }
+
+            const isInCart = cartDishes.includes(dish.id);
+            const hasCartItems = cartDishes.length > 0;
+
+            actionWrap.innerHTML = `
+                <button type="button" onclick="toggleCartFromShowcase(${dish.id})" class="w-full sm:w-auto px-6 py-3 rounded-full text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 shadow-md active:scale-95 ${
+                    isInCart
+                        ? 'bg-gold text-forest-dark hover:bg-gold-bright border border-gold'
+                        : 'bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white hover:brightness-110 border border-gold/30'
+                }">
+                    <i class="fa-solid ${isInCart ? 'fa-check' : 'fa-plus'}"></i>
+                    <span>${isInCart ? 'Đã chọn vào thực đơn (Bấm để bỏ)' : 'Thêm vào thực đơn của bạn'}</span>
+                </button>
+                ${hasCartItems ? `
+                    <button type="button" onclick="closeModal('image-modal'); openCartModal();" class="w-full sm:w-auto px-5 py-3 rounded-full text-xs font-bold bg-white text-forest border border-forest/20 hover:bg-forest-light transition-all cursor-pointer flex items-center justify-center gap-1.5 shadow-sm">
+                        <i class="fa-solid fa-clipboard-list text-gold"></i>
+                        <span>Xem thực đơn (${cartDishes.length})</span>
+                    </button>
+                ` : ''}
+            `;
+        }
+
+        function toggleCartFromShowcase(dishId) {
+            toggleCart(dishId);
+            const dish = currentDisplayedDishes[showcaseCurrentIndex];
+            if (dish) {
+                renderShowcaseActionButtons(dish, isMonPhuDoNguoi(dish));
+                renderShowcaseBottomStrip();
+            }
+        }
+
+        function navigateShowcase(step) {
+            const total = currentDisplayedDishes.length;
+            if (total <= 1 || showcaseAnimating) return;
+            showcaseCurrentIndex = (showcaseCurrentIndex + step + total) % total;
+            updateShowcaseView(true, step);
+        }
+
+        function jumpToShowcaseIndex(idx) {
+            if (idx === showcaseCurrentIndex || showcaseAnimating) return;
+            const dir = idx > showcaseCurrentIndex ? 1 : -1;
+            showcaseCurrentIndex = idx;
+            updateShowcaseView(true, dir);
+        }
+
+        function pulseShowcasePlate() {
+            const plateEl = document.getElementById('showcase-plate');
+            if (!plateEl) return;
+            plateEl.classList.add('plate-pulse');
+            setTimeout(() => plateEl.classList.remove('plate-pulse'), 240);
+        }
+
+        function renderShowcaseBottomStrip() {
+            const strip = document.getElementById('showcase-bottom-strip');
+            if (!strip) return;
+            strip.innerHTML = "";
+
+            currentDisplayedDishes.forEach((dish, idx) => {
+                const isActive = idx === showcaseCurrentIndex;
+                const isInCart = cartDishes.includes(dish.id);
+                const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200";
+
+                const btn = document.createElement('button');
+                btn.type = 'button';
+                btn.dataset.sidx = idx;
+                btn.className = getShowcaseStripClass(isActive);
+                btn.innerHTML = `
+                    <div class="relative w-11 h-11 rounded-full border-2 ${isActive ? 'border-gold ring-2 ring-forest/20' : 'border-white'} shadow overflow-hidden shrink-0 bg-jadebg">
+                        <img src="${imgUrl}" alt="${dish.name}" class="w-full h-full object-cover" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200'">
+                        ${isInCart ? '<span class="absolute bottom-0 right-0 w-4 h-4 rounded-full bg-jade text-white text-[8px] flex items-center justify-center border border-white"><i class="fa-solid fa-check"></i></span>' : ''}
+                    </div>
+                    <span class="text-[11px] font-bold text-left line-clamp-2 leading-tight ${isActive ? 'text-forest' : 'text-slate-600'}">${dish.name}</span>
+                `;
+                btn.onclick = () => jumpToShowcaseIndex(idx);
+                strip.appendChild(btn);
+            });
+
+            highlightShowcaseStripItem();
+        }
+
+        function getShowcaseStripClass(isActive) {
+            return `shrink-0 flex items-center gap-2 px-2.5 py-1.5 rounded-2xl border transition-all cursor-pointer max-w-[175px] ${
+                isActive
+                    ? 'bg-forest-light border-gold shadow-sm ring-1 ring-gold/40'
+                    : 'bg-jadebg/60 border-transparent hover:bg-jadebg hover:border-forest/15'
+            }`;
+        }
+
+        function highlightShowcaseStripItem() {
+            const strip = document.getElementById('showcase-bottom-strip');
+            if (!strip) return;
+            const buttons = strip.querySelectorAll('button[data-sidx]');
+            buttons.forEach((btn, idx) => {
+                const isActive = idx === showcaseCurrentIndex;
+                btn.className = getShowcaseStripClass(isActive);
+                if (isActive) {
+                    btn.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+                }
+            });
+        }
+
+        function closeModal(id) {
+            document.getElementById(id).classList.remove('show');
+            if (id === 'image-modal') {
+                document.body.style.overflow = '';
+            }
+        }
+
+        // ==================== KHỞI TẠO SỰ KIỆN & TẢI DỮ LIỆU ====================
+
+        window.addEventListener("DOMContentLoaded", async () => {
+            // Hỗ trợ lăn chuột để trượt ngang thanh danh mục trên máy tính
+            const catFilterEl = document.getElementById('dish-category-filters');
+            if (catFilterEl) {
+                catFilterEl.addEventListener('wheel', (e) => {
+                    if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+                        e.preventDefault();
+                        catFilterEl.scrollLeft += e.deltaY;
+                    }
+                }, { passive: false });
+            }
+
+            // Hỗ trợ phím mũi tên & ESC cho Showcase Modal
+            document.addEventListener('keydown', (e) => {
+                const modal = document.getElementById('image-modal');
+                if (!modal || !modal.classList.contains('show')) return;
+                if (e.key === 'Escape') closeModal('image-modal');
+                if (e.key === 'ArrowRight') navigateShowcase(1);
+                if (e.key === 'ArrowLeft') navigateShowcase(-1);
+            });
+
+            // Hỗ trợ vuốt cảm ứng ngang (Touch Swipe) trên Showcase Modal
+            const swipeZone = document.getElementById('showcase-swipe-zone');
+            let touchStartX = 0, touchStartY = 0;
+            if (swipeZone) {
+                swipeZone.addEventListener('touchstart', (e) => {
+                    touchStartX = e.changedTouches[0].screenX;
+                    touchStartY = e.changedTouches[0].screenY;
+                }, { passive: true });
+                swipeZone.addEventListener('touchend', (e) => {
+                    const diffX = e.changedTouches[0].screenX - touchStartX;
+                    const diffY = e.changedTouches[0].screenY - touchStartY;
+                    if (Math.abs(diffX) > 45 && Math.abs(diffX) > Math.abs(diffY)) {
+                        navigateShowcase(diffX < 0 ? 1 : -1);
+                    }
+                }, { passive: true });
+            }
+
+            await loadAllCloudData();
+        });
+
+        async function loadAllCloudData() {
+            try {
+                let { data: rawDishes, error: e1 } = await _supabase.from('dishes').select('*').order('timestamp', { ascending: false });
+                if (e1) throw e1;
+
+                let { data: priceData, error: e2 } = await _supabase.from('danh_muc_gia').select('*');
+                if (e2) throw e2;
+
+                let priceCatalog = priceData || [];
+
+                globalFixedCostsList = priceCatalog.filter(p => {
+                    const unit = String(p.unit || p.don_vi || "").toLowerCase().trim();
+                    const key = String(p.key || p.name || p.ten_mon || "").trim();
+                    return unit === 'bàn' && key !== "";
+                });
+
+                globalFixedCostPerTable = globalFixedCostsList.reduce((sum, item) => {
+                    return sum + parseFloat(item.value || item.price || item.gia || 0);
+                }, 0);
+
+                cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
+
+                dishesList = (rawDishes || []).map(dish => {
+                    const dishName = String(dish.name || "").toLowerCase().trim();
+                    const matchedItem = priceCatalog.find(p => {
+                        const pName = String(p.key || p.name || p.ten_mon || "").toLowerCase().trim();
+                        return pName !== "" && pName === dishName;
+                    });
+                    dish.price = matchedItem ? parseFloat(matchedItem.value || matchedItem.price || matchedItem.gia || 0) : 0;
+                    return dish;
+                });
+
+                renderDishes();
+                generateSampleMenus();
+                updateCartUI();
+            } catch (err) {
+                console.error("Lỗi đồng bộ Supabase Cloud:", err);
+                document.getElementById('dishes-container').innerHTML = `<div class="col-span-full p-10 text-center text-sm text-rose-600 bg-white rounded-3xl border border-rose-100">Không thể kết nối dữ liệu thực đơn. Vui lòng kiểm tra mạng và tải lại trang.</div>`;
+            }
+        }
+
+        function switchTab(tabId) {
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
+            document.querySelectorAll('.tab-btn').forEach(el => {
+                el.classList.remove('active', 'text-forest', 'border-forest', 'font-bold');
+                el.classList.add('text-slate-500', 'border-transparent', 'font-semibold');
+            });
+            document.getElementById(tabId).classList.add('active');
+            const activeBtn = document.getElementById(`btn-${tabId}`);
+            if (activeBtn) {
+                activeBtn.classList.add('active', 'text-forest', 'border-forest', 'font-bold');
+                activeBtn.classList.remove('text-slate-500', 'border-transparent', 'font-semibold');
+            }
+
+            const mobileBtns = document.querySelectorAll('#mobile-bottom-nav button');
+            mobileBtns.forEach(b => b.classList.remove('active-nav'));
+            if (tabId === 'tab-dishes') mobileBtns[0].classList.add('active-nav');
+            if (tabId === 'tab-sample-menus') mobileBtns[2].classList.add('active-nav');
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleSearchDishes() {
+            const input = document.getElementById('dish-search-input');
+            searchQuery = input.value.trim().toLowerCase();
+            document.getElementById('clear-search-btn').classList.toggle('hidden', searchQuery === "");
+            renderDishes(dishesList);
+        }
+
+        function clearSearchDishes() {
+            document.getElementById('dish-search-input').value = "";
+            searchQuery = "";
+            document.getElementById('clear-search-btn').classList.add('hidden');
+            renderDishes(dishesList);
+        }
+
+        function dynamicExplanationGenerator(dishName, dishId) {
+            const name = String(dishName || "").trim();
+            const lowerName = name.toLowerCase();
+            const openings = [
+                `Thưởng thức tinh hoa ẩm thực từ món ${name}`,
+                `Đặc sản ${name} trứ danh được chế biến tỉ mỉ`,
+                `Món ngon đẳng cấp ${name} mang đậm dấu ấn đầu bếp`,
+                `Sự kết hợp hoàn hảo tạo nên hương vị đặc biệt của ${name}`
+            ];
+            const endings_goi = [", sở hữu vị chua ngọt đậm đà, giòn mát thanh nhẹ kích thích vị giác.", ", hòa quyện nước mắm kẹo chua cay độc quyền, đưa miệng hài hòa."];
+            const endings_lau = [", nước dùng ngọt thanh tinh túy hầm xương, kết hợp rau nấm tươi xanh.", ", nóng hổi nghi ngút khói, thớ thịt ngọt lịm mang tới trải nghiệm lôi cuốn."];
+            const endings_thit = [", thớ thịt mềm mọng thơm lừng bên trong hòa quyện kỹ thuật chế biến chuẩn mực.", ", tẩm ướp thảo mộc bí truyền đậm đà, óng ả làm nức lòng thực khách."];
+            const endings_default = [", chuẩn vị đầu bếp tiệc chuyên nghiệp, thơm ngon và bổ dưỡng.", ", hấp dẫn từ màu sắc đến hương vị, mang đến sự hài lòng trọn vẹn."];
+
+            const openIdx = (dishId || 0) % openings.length;
+            const endIdx = (dishId || 0) % 2;
+            let finalSentence = openings[openIdx];
+
+            if (lowerName.includes('gỏi') || lowerName.includes('nộm') || lowerName.includes('nguội') || lowerName.includes('chả') || lowerName.includes('nem')) finalSentence += endings_goi[endIdx];
+            else if (lowerName.includes('lẩu') || lowerName.includes('cù lao') || lowerName.includes('súp') || lowerName.includes('soup')) finalSentence += endings_lau[endIdx];
+            else if (lowerName.includes('heo') || lowerName.includes('bò') || lowerName.includes('gà') || lowerName.includes('vịt') || lowerName.includes('quay') || lowerName.includes('nướng')) finalSentence += endings_thit[endIdx];
+            else finalSentence += endings_default[endIdx];
+
+            return finalSentence;
+        }
+
+        function hasConflict(dishName, currentMenuNames) {
+            if (!dishName) return false;
+            const coreTypes = [' cá ', ' bò ', ' gà ', ' heo ', ' tôm ', ' mực ', ' cua ', ' ghẹ ', ' dê ', ' vịt ', ' ếch ', ' lươn ', ' chả ', ' nem '];
+            const dName = " " + String(dishName).toLowerCase() + " ";
+
+            let myTypes = coreTypes.filter(t => dName.includes(t));
+            if (myTypes.length === 0) return false;
+
+            for (let existingName of currentMenuNames) {
+                if (!existingName) continue;
+                if (String(existingName).includes("5 món") || String(dishName).toLowerCase().includes("5 món")) continue;
+                const paddedExisting = " " + String(existingName).toLowerCase() + " ";
+                let sharedTypes = myTypes.filter(t => paddedExisting.includes(t));
+                if (sharedTypes.length > 0) return true;
+            }
+            return false;
+        }
+
+        function getUniqueDishes(pool, count, existingMenu) {
+            let selected = [];
+            let shuffled = [...pool].sort(() => 0.5 - Math.random());
+
+            for (let dish of shuffled) {
+                if (selected.length >= count) break;
+                let currentMenuNames = [...existingMenu, ...selected].map(x => x.name);
+                if (!hasConflict(dish.name, currentMenuNames)) selected.push(dish);
+            }
+
+            if (selected.length < count) {
+                let unused = shuffled.filter(d => !selected.includes(d));
+                selected = selected.concat(unused.slice(0, count - selected.length));
+            }
+            return selected;
+        }
+
+        function getCourseRole(dish) {
+            if (!dish || isMonPhuDoNguoi(dish)) return 'sub';
+            const c = normalizeCategoryText(dish.category);
+            const n = String(dish.name || "").toLowerCase();
+
+            if (c.includes('tráng miệng')) return 'dessert';
+            if (c.includes('lẩu')) return 'hotpot';
+            if (c.includes('cơm')) return 'rice';
+            if (c.includes('đồ nguội') || c.includes('khai vị') || c.includes('gỏi') || c.includes('súp') || c.includes('soup')) return 'starter';
+            if (c.includes('bò') || c.includes('tôm') || c.includes('mực') || c.includes('cá') || c.includes('heo') || c.includes('vịt') || c.includes('gà') || c.includes('hải sản') || c.includes('dê') || c.includes('ếch') || c.includes('lươn') || c.includes('món chính')) {
+                return 'main';
+            }
+
+            if (n.includes('rau câu') || n.includes('chè') || n.includes('trái cây') || n.includes('sữa chua') || n.includes('sâm bổ lượng') || n.includes('nhãn nhục') || n.includes('flan') || n.includes('kem')) return 'dessert';
+            if (n.includes('lẩu') || n.includes('cù lao')) return 'hotpot';
+            if (n.includes('gỏi') || n.includes('nộm') || n.includes('nguội') || n.includes('khai vị') || n.includes('5 món') || n.includes('súp') || n.includes('soup')) return 'starter';
+            if (n.includes('cơm') || n.includes('cháo') || n.includes('mì xào') || n.includes('miến xào') || n.includes('bún xào')) return 'rice';
+            return 'main';
+        }
+
+        function getCourseRank(dish) {
+            const role = getCourseRole(dish);
+            if (role === 'starter') return 0;
+            if (role === 'main') return 1;
+            if (role === 'hotpot') return 2;
+            if (role === 'rice') return 3;
+            if (role === 'dessert') return 4;
+            return 1;
+        }
+
+        function classifyDishes(dishArray) {
+            let starters = [], hotpots = [], rices = [], desserts = [], mains = [];
+            dishArray.forEach(d => {
+                if (!d || isMonPhuDoNguoi(d)) return;
+                const role = getCourseRole(d);
+                if (role === 'starter') starters.push(d);
+                else if (role === 'main') mains.push(d);
+                else if (role === 'hotpot') hotpots.push(d);
+                else if (role === 'rice') rices.push(d);
+                else if (role === 'dessert') desserts.push(d);
+            });
+            return { starters, hotpots, rices, desserts, mains };
+        }
+
+        // --- THỰC ĐƠN CƯỚI MẪU ---
+        function generateSampleMenus() {
+            if (!dishesList || dishesList.length === 0) return;
+
+            const safeDishes = dishesList.filter(d => {
+                const n = String(d.name || "").toLowerCase();
+                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
+            });
+
+            const { starters, hotpots, rices, desserts, mains } = classifyDishes(safeDishes);
+            const preferredStarters = starters.filter(d => String(d.name || "").toLowerCase().includes("5 món"));
+            const getRandom = (arr, count) => [...arr].sort(() => 0.5 - Math.random()).slice(0, count);
+
+            const prefixes = ["Uyên Ương", "Phụng Thành", "Long Phụng", "Bách Niên", "Vĩnh Kết", "Kim Ngọc", "Phú Quý", "Cát Tường", "Thiên Phương", "Hồng Đồ", "Hạnh Phúc", "Như Ý", "Tài Lộc", "Bình An", "Đại Cát"];
+            const suffixes = ["Hồ Điệp", "Cát Tường", "Hòa Minh", "Hảo Hợp", "Đồng Tâm", "Mãn Đường", "Vinh Hoa", "Viên Mãn", "Các", "Đại Triển", "Trường Tồn", "Phú Quý", "Gia Đạo"];
+
+            generatedSampleMenus = [];
+            for (let i = 1; i <= 20; i++) {
+                let menuDishes = [];
+                let name = prefixes[i % prefixes.length] + " " + suffixes[i % suffixes.length];
+
+                let stPool = (preferredStarters.length > 0 && i % 2 === 0) ? preferredStarters : starters;
+                if (stPool.length > 0) menuDishes.push(getRandom(stPool, 1)[0]);
+
+                let mainCount = 2;
+                if (mains.length >= mainCount) {
+                    menuDishes = menuDishes.concat(getUniqueDishes(mains, mainCount, menuDishes));
+                } else if (mains.length > 0) {
+                    menuDishes = menuDishes.concat(getUniqueDishes(mains, mains.length, menuDishes));
+                }
+
+                if (hotpots.length > 0) {
+                    let hpPool = hotpots.filter(d => !hasConflict(d.name, menuDishes.map(x => x.name)));
+                    if (hpPool.length === 0) hpPool = hotpots;
+                    menuDishes.push(getRandom(hpPool, 1)[0]);
+                }
+
+                let addRice = (rices.length > 0 && i % 2 !== 0);
+                if (addRice) {
+                    let ricePool = rices.filter(d => !hasConflict(d.name, menuDishes.map(x => x.name)));
+                    if (ricePool.length === 0) ricePool = rices;
+                    menuDishes.push(getRandom(ricePool, 1)[0]);
+                }
+
+                if (desserts.length > 0) menuDishes.push(getRandom(desserts, 1)[0]);
+
+                let currentFoodPrice = menuDishes.reduce((sum, dish) => sum + (dish.price || 0), 0);
+                let totalPrice = Math.round((currentFoodPrice + globalFixedCostPerTable) * 1.2);
+
+                let tier = "Thực Đơn Tiêu Chuẩn";
+                if (totalPrice >= 2500000) tier = "Thực Đơn VIP";
+                else if (totalPrice >= 1900000) tier = "Thực Đơn Cao Cấp";
+
+                generatedSampleMenus.push({
+                    id: i,
+                    name: name,
+                    tier: tier,
+                    totalPrice: totalPrice,
+                    dishes: menuDishes,
+                    image_url: getRandom(menuDishes, 1)[0]?.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c"
+                });
+            }
+            renderSampleMenus();
+        }
+
+        function filterSampleTier(tier) {
+            activeSampleTier = tier;
+            document.querySelectorAll('.tier-filter-btn').forEach(btn => {
+                const isMatch = btn.getAttribute('data-tier') === tier;
+                btn.className = `tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
+                    isMatch ? 'bg-forest text-white shadow-sm' : 'bg-jadebg text-forest/80 hover:bg-forest-light'
+                }`;
+            });
+            renderSampleMenus();
+        }
+
+        function renderSampleMenus() {
+            const container = document.getElementById("sample-menus-container");
+            container.innerHTML = "";
+            const filtered = activeSampleTier === "Tất cả" ? generatedSampleMenus : generatedSampleMenus.filter(m => m.tier === activeSampleTier);
+
+            if (filtered.length === 0) {
+                container.innerHTML = `<div class="col-span-full py-10 text-center text-xs text-slate-400">Chưa có thực đơn nào ở phân khúc này. Hãy bấm "Phối 20 Mẫu Mới".</div>`;
+                return;
+            }
+
+            filtered.forEach(menu => {
+                const priceText = menu.totalPrice > globalFixedCostPerTable ? menu.totalPrice.toLocaleString('vi-VN') + ' đ' : 'Liên hệ';
+                const grouped = getGroupedMenu(menu.dishes);
+                const orderedDishes = [...grouped.doNguoi, ...grouped.others];
+                const previewHtml = orderedDishes.slice(0, 6).map((d, idx) =>
+                    `<li class="text-[11px] text-slate-600 truncate"><span class="text-gold font-bold mr-1">${idx + 1}.</span>${d.name}</li>`
+                ).join('');
+
+                const tierColors = menu.tier === 'Thực Đơn VIP'
+                    ? 'bg-gradient-to-r from-gold to-gold-bright text-forest-dark'
+                    : (menu.tier === 'Thực Đơn Cao Cấp' ? 'bg-forest text-gold-bright border border-gold/40' : 'bg-deepwater/90 text-emerald-100');
+
+                const card = document.createElement("div");
+                card.className = "dish-card flex flex-col";
+                card.innerHTML = `
+                    <div class="h-44 w-full overflow-hidden relative cursor-pointer group" onclick="viewSampleMenu(${menu.id})">
+                        <img src="${menu.image_url}" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500'">
+                        <div class="absolute inset-0 bg-gradient-to-t from-deepwater/95 via-forest/30 to-transparent flex flex-col justify-between p-3.5">
+                            <span class="self-start ${tierColors} text-[10px] font-black uppercase tracking-wider px-2.5 py-1 rounded-full shadow">${menu.tier}</span>
+                            <div>
+                                <h4 class="font-elegant font-bold text-white text-xl leading-tight drop-shadow">${menu.name}</h4>
+                                <p class="text-gold-bright font-black text-sm mt-0.5">${priceText} <span class="text-[10px] font-medium text-emerald-100/80">/ Bàn trọn gói</span></p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3 bg-white">
+                        <ul class="space-y-1 border-b border-dashed border-forest/15 pb-3">${previewHtml}</ul>
+                        <div class="flex gap-2">
+                            <button type="button" onclick="viewSampleMenu(${menu.id})" class="flex-1 bg-jadebg text-forest font-bold py-2.5 rounded-xl text-xs hover:bg-forest-light border border-forest/15 cursor-pointer transition-colors">
+                                <i class="fa-solid fa-eye mr-1 text-gold"></i> Chi Tiết
+                            </button>
+                            <button type="button" onclick="currentSelectedSampleMenuId=${menu.id}; applySampleToCart();" class="flex-1 bg-forest text-white font-bold py-2.5 rounded-xl text-xs hover:bg-pine cursor-pointer transition-colors shadow-sm">
+                                <i class="fa-solid fa-check mr-1 text-gold-bright"></i> Chọn Ngay
+                            </button>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(card);
+            });
+        }
+
+        function viewSampleMenu(id) {
+            const menu = generatedSampleMenus.find(m => m.id === id);
+            if (!menu) return;
+            currentSelectedSampleMenuId = id;
+            document.getElementById('sd-modal-title').innerText = menu.name;
+            document.getElementById('sd-modal-tier').innerText = menu.tier;
+
+            if (menu.totalPrice > globalFixedCostPerTable) {
+                document.getElementById('sd-modal-price').innerText = menu.totalPrice.toLocaleString('vi-VN') + ' đ / Bàn';
+                document.getElementById('sd-modal-price-box').classList.remove('hidden');
+            } else {
+                document.getElementById('sd-modal-price-box').classList.add('hidden');
+            }
+
+            const listContainer = document.getElementById('sd-modal-list');
+            const grouped = getGroupedMenu(menu.dishes);
+            renderMenuHTMLToList(grouped, listContainer, 'sample');
+            document.getElementById('sample-detail-modal').classList.add('show');
+        }
+
+        function applySampleToCart() {
+            const menu = generatedSampleMenus.find(m => m.id === currentSelectedSampleMenuId);
+            if (!menu) return;
+            cartDishes = menu.dishes.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
+            cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
+            updateCartUI();
+            renderDishes(dishesList);
+            closeModal('sample-detail-modal');
+            openCartModal();
+        }
+
+        // --- AI GỢI Ý MÓN THEO GIÁ TIỀN & GIÁ MÓN ---
+        function openSuggestModal() {
+            document.getElementById('suggest-modal').classList.add('show');
+        }
+
+        function runAISuggestion() {
+            const targetPrice = parseFloat(document.getElementById('ai-target-price').value) || 0;
+            if (targetPrice <= 0) {
+                showToast("Vui lòng chọn hoặc nhập ngân sách mong muốn cho 1 bàn tiệc!", "warn");
+                return;
+            }
+
+            const availableDishes = dishesList.filter(d => {
+                const n = String(d.name || "").toLowerCase();
+                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
+            });
+
+            const { starters: aiStarters, hotpots: aiHotpots, rices: aiRices, desserts: aiDesserts, mains: aiMains } = classifyDishes(availableDishes);
+
+            const getMinPrice = (arr) => arr.length ? Math.min(...arr.map(d => d.price)) : 0;
+            const getMaxPrice = (arr) => arr.length ? Math.max(...arr.map(d => d.price)) : 0;
+            const getMedianPrice = (arr) => {
+                if (!arr.length) return 0;
+                const s = arr.map(d => d.price).sort((a, b) => a - b);
+                const m = Math.floor(s.length / 2);
+                return s.length % 2 !== 0 ? s[m] : (s[m - 1] + s[m]) / 2;
+            };
+
+            let rapCost = 150000;
+            let rapItem = globalFixedCostsList.find(p => {
+                let n = String(p.key || p.name || p.ten_mon || "").toLowerCase();
+                return n.includes('rạp') || n.includes('bàn ghế') || n.includes('chén');
+            });
+            if (rapItem) rapCost = parseFloat(rapItem.value || rapItem.price || rapItem.gia || 0);
+
+            const min4Dish = getMinPrice(aiStarters) + getMinPrice(aiMains) + getMinPrice(aiHotpots) + getMinPrice(aiDesserts);
+
+            let fullFixedCost = globalFixedCostPerTable;
+            let reducedFixedCost = fullFixedCost - rapCost;
+            let budgetForFood = (targetPrice / 1.2) - fullFixedCost;
+            let isRapIncluded = true;
+
+            if (budgetForFood < Math.max(350000, min4Dish * 0.85)) {
+                isRapIncluded = false;
+                budgetForFood = (targetPrice / 1.2) - reducedFixedCost;
+                if (budgetForFood <= 0) {
+                    showToast("Ngân sách quá thấp, chưa đủ lên món dù đã trừ chi phí rạp/bàn ghế!", "warn");
+                    return;
+                }
+            }
+
+            const maxA = getMaxPrice(aiStarters) + getMaxPrice(aiMains) + getMaxPrice(aiHotpots) + getMaxPrice(aiDesserts);
+            const medB = getMedianPrice(aiStarters) + (aiMains.length >= 2 ? 2 * getMedianPrice(aiMains) : getMedianPrice(aiMains)) + getMedianPrice(aiHotpots) + getMedianPrice(aiDesserts);
+            const medC = medB + getMedianPrice(aiRices);
+
+            let templates = [];
+            if (aiRices.length > 0 && aiMains.length >= 2 && budgetForFood >= medC * 0.95) {
+                templates.push({ mainCount: 2, includeRice: true });
+                if (budgetForFood < medC * 1.08) {
+                    templates.push({ mainCount: 2, includeRice: false });
+                }
+            } else if (aiMains.length >= 2 && budgetForFood >= Math.min(medB * 0.86, maxA * 0.92)) {
+                templates.push({ mainCount: 2, includeRice: false });
+                if (budgetForFood < medB * 0.95) {
+                    templates.push({ mainCount: 1, includeRice: false });
+                }
+            } else {
+                templates.push({ mainCount: 1, includeRice: false });
+            }
+
+            const pickRandomOne = (arr) => arr.length ? arr[Math.floor(Math.random() * arr.length)] : null;
+            let candidates = [];
+            let bestScore = Infinity;
+
+            for (let i = 0; i < 1000; i++) {
+                const tpl = templates[i % templates.length];
+                let tempMenu = [];
+                let conflictPenalty = 0;
+
+                const st = pickRandomOne(aiStarters);
+                if (st) tempMenu.push(st);
+
+                if (aiMains.length > 0) {
+                    const count = Math.min(tpl.mainCount, aiMains.length);
+                    let chosenMains = [];
+                    let pool = [...aiMains];
+                    for (let m = 0; m < count; m++) {
+                        let nonConflict = pool.filter(d => !chosenMains.some(x => x.id === d.id) && !hasConflict(d.name, tempMenu.map(x => x.name)));
+                        let picked = pickRandomOne(nonConflict);
+                        if (!picked) {
+                            let fallback = pool.filter(d => !chosenMains.some(x => x.id === d.id));
+                            picked = pickRandomOne(fallback);
+                            if (picked) conflictPenalty += 80000;
+                        }
+                        if (picked) {
+                            chosenMains.push(picked);
+                            tempMenu.push(picked);
+                        }
+                    }
+                }
+
+                if (aiHotpots.length > 0) {
+                    let hpPool = aiHotpots.filter(d => !hasConflict(d.name, tempMenu.map(x => x.name)));
+                    let hp = pickRandomOne(hpPool);
+                    if (!hp) {
+                        hp = pickRandomOne(aiHotpots);
+                        conflictPenalty += 60000;
+                    }
+                    if (hp) tempMenu.push(hp);
+                }
+
+                if (tpl.includeRice && aiRices.length > 0) {
+                    let riPool = aiRices.filter(d => !hasConflict(d.name, tempMenu.map(x => x.name)));
+                    let ri = pickRandomOne(riPool);
+                    if (!ri) {
+                        ri = pickRandomOne(aiRices);
+                        conflictPenalty += 40000;
+                    }
+                    if (ri) tempMenu.push(ri);
+                }
+
+                const de = pickRandomOne(aiDesserts);
+                if (de) tempMenu.push(de);
+
+                if (tempMenu.length === 0) continue;
+
+                const currentFoodPrice = tempMenu.reduce((sum, d) => sum + (d.price || 0), 0);
+                const rawDiff = Math.abs(currentFoodPrice - budgetForFood);
+                const overPenalty = currentFoodPrice > budgetForFood * 1.04 ? (currentFoodPrice - budgetForFood) * 0.25 : 0;
+                const score = rawDiff + overPenalty + conflictPenalty;
+
+                if (score < bestScore) bestScore = score;
+                candidates.push({ menu: tempMenu, score });
+            }
+
+            if (candidates.length === 0) {
+                showToast("Không thể tìm được thực đơn phù hợp với mức giá này!", "warn");
+                return;
+            }
+
+            const topCandidates = candidates.filter(c => c.score <= bestScore + 25000);
+            const chosen = topCandidates[Math.floor(Math.random() * topCandidates.length)].menu;
+            chosen.sort((a, b) => getCourseRank(a) - getCourseRank(b));
+
+            aiSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
+            if (!isRapIncluded && rapItem) {
+                let rapKey = String(rapItem.key || rapItem.name || rapItem.ten_mon || "").trim();
+                aiSelectedFixedCostKeys = aiSelectedFixedCostKeys.filter(k => k !== rapKey);
+            }
+
+            aiSuggestedDishIds = chosen.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
+            renderAISuggestionResult();
+        }
+
+        function swapAISuggestedDish(dishId) {
+            const currentDish = dishesList.find(d => d.id === dishId);
+            if (!currentDish) return;
+
+            const role = getCourseRole(currentDish);
+            const otherIds = aiSuggestedDishIds.filter(id => id !== dishId);
+            const otherNames = otherIds.map(id => dishesList.find(d => d.id === id)?.name).filter(Boolean);
+
+            const candidates = dishesList.filter(d => {
+                if (d.id === dishId || otherIds.includes(d.id) || isMonPhuDoNguoi(d)) return false;
+                const n = String(d.name || "").toLowerCase();
+                if (n.includes("cá lóc hấp bầu") || n.includes("cá tai tượng") || d.price <= 0) return false;
+                return getCourseRole(d) === role && !hasConflict(d.name, otherNames);
+            });
+
+            if (candidates.length === 0) {
+                showToast("Không còn món tương đương khác để đổi mà không trùng nguyên liệu!", "warn");
+                return;
+            }
+
+            candidates.sort((a, b) => Math.abs(a.price - currentDish.price) - Math.abs(b.price - currentDish.price));
+            const topPool = candidates.slice(0, Math.min(6, candidates.length));
+            const replacement = topPool[Math.floor(Math.random() * topPool.length)];
+
+            aiSuggestedDishIds = aiSuggestedDishIds.map(id => id === dishId ? replacement.id : id);
+            renderAISuggestionResult();
+        }
+
+        function toggleAIFixedCost(keyStr) {
+            if (aiSelectedFixedCostKeys.includes(keyStr)) aiSelectedFixedCostKeys = aiSelectedFixedCostKeys.filter(k => k !== keyStr);
+            else aiSelectedFixedCostKeys.push(keyStr);
+            renderAISuggestionResult();
+        }
+
+        function toggleCartFixedCost(keyStr) {
+            if (cartSelectedFixedCostKeys.includes(keyStr)) cartSelectedFixedCostKeys = cartSelectedFixedCostKeys.filter(k => k !== keyStr);
+            else cartSelectedFixedCostKeys.push(keyStr);
+            updateCartUI();
+            openCartModal();
+        }
+
+        function removeDishFromAISuggestion(dishId) {
+            aiSuggestedDishIds = aiSuggestedDishIds.filter(id => id !== dishId);
+            renderAISuggestionResult();
+        }
+
+        function renderAISuggestionResult() {
+            let currentAIFixedCost = 0;
+            let checkboxesHtml = '';
+
+            globalFixedCostsList.forEach(item => {
+                let key = String(item.key || item.name || item.ten_mon || "").trim();
+                let lowerKey = key.toLowerCase();
+                let val = parseFloat(item.value || item.price || item.gia || 0);
+                let isOptional = lowerKey.includes('rạp') || lowerKey.includes('bàn ghế') || lowerKey.includes('suối') || lowerKey.includes('nước ngọt');
+
+                if (!isOptional) {
+                    currentAIFixedCost += val;
+                } else {
+                    let isChecked = aiSelectedFixedCostKeys.includes(key);
+                    if (isChecked) currentAIFixedCost += val;
+
+                    let safeKey = key.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                    checkboxesHtml += `
+                        <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border ${isChecked ? 'border-jade shadow-sm' : 'border-slate-200 opacity-60'} transition-all select-none">
+                            <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAIFixedCost('${safeKey}')" class="accent-jade cursor-pointer w-3.5 h-3.5 rounded">
+                            <span class="text-[11px] font-bold ${isChecked ? 'text-forest' : 'text-slate-500'} capitalize">${key}</span>
+                        </label>
+                    `;
+                }
+            });
+
+            let bestMenu = aiSuggestedDishIds
+                .map(id => dishesList.find(d => d.id === id))
+                .filter(d => d && !isMonPhuDoNguoi(d))
+                .sort((a, b) => getCourseRank(a) - getCourseRank(b));
+
+            let bestFoodPrice = bestMenu.reduce((sum, dish) => sum + (dish.price || 0), 0);
+            let finalTotalPrice = Math.round((bestFoodPrice + currentAIFixedCost) * 1.2);
+
+            document.getElementById('ai-total-price').innerText = finalTotalPrice > 0 ? finalTotalPrice.toLocaleString('vi-VN') + ' đ' : '0 đ';
+
+            document.getElementById('ai-status-label').innerHTML = `
+                <div class="bg-forest-light/80 p-3.5 rounded-2xl border border-forest/15 flex flex-col gap-2.5">
+                    <div class="flex items-center gap-1.5 text-[11px] text-forest font-bold">
+                        <i class="fa-solid fa-circle-check text-jade"></i>
+                        <span>Dịch vụ đi kèm (Bỏ tick nếu không cần để giảm giá):</span>
+                    </div>
+                    <div class="flex flex-wrap gap-2">${checkboxesHtml}</div>
+                </div>
+            `;
+
+            const ul = document.getElementById('ai-suggested-list');
+            ul.innerHTML = "";
+
+            const roleLabels = { starter: 'Khai vị', main: 'Món chính', hotpot: 'Món lẩu', rice: 'Món cơm', dessert: 'Tráng miệng' };
+
+            bestMenu.forEach((dish, idx) => {
+                const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200";
+                const role = getCourseRole(dish);
+                const canRemove = role === 'dessert' || role === 'rice';
+                const roleText = roleLabels[role] || 'Món ăn';
+
+                ul.innerHTML += `
+                    <li class="flex items-center justify-between gap-2.5 bg-white p-2 rounded-2xl border border-forest/10 shadow-sm">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <img src="${imgUrl}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-forest/10" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200'">
+                            <div class="min-w-0">
+                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-forest bg-forest-light px-1.5 py-0.5 rounded">${idx + 1}. ${roleText}</span>
+                                <p class="text-xs font-bold text-slate-800 truncate mt-0.5">${dish.name}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1.5 shrink-0">
+                            <button type="button" onclick="swapAISuggestedDish(${dish.id})" class="w-8 h-8 rounded-xl bg-jadebg text-forest hover:bg-forest-light flex items-center justify-center cursor-pointer transition-colors" title="Đổi sang món khác">
+                                <i class="fa-solid fa-arrows-rotate text-xs text-gold"></i>
+                            </button>
+                            ${canRemove ? `<button type="button" onclick="removeDishFromAISuggestion(${dish.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer transition-colors" title="Bỏ món này"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+                        </div>
+                    </li>
+                `;
+            });
+
+            document.getElementById('ai-result-area').classList.remove('hidden');
+        }
+
+        function applySuggestionToCart() {
+            cartDishes = aiSuggestedDishIds.filter(id => !isMonPhuDoNguoi(dishesList.find(d => d.id === id)));
+            cartSelectedFixedCostKeys = [...aiSelectedFixedCostKeys];
+            updateCartUI();
+            renderDishes(dishesList);
+            closeModal('suggest-modal');
+            openCartModal();
+        }
+
+        // --- QUẢN LÝ GIỎ HÀNG ---
+        function toggleCart(dishId) {
+            const dish = dishesList.find(d => d.id === dishId);
+            if (!dish || isMonPhuDoNguoi(dish)) return;
+            if (cartDishes.includes(dishId)) {
+                cartDishes = cartDishes.filter(id => id !== dishId);
+                showToast(`Đã bỏ "${dish.name}" khỏi thực đơn`, "info");
+            } else {
+                cartDishes.push(dishId);
+                showToast(`Đã thêm "${dish.name}" vào thực đơn`, "success");
+            }
+            updateCartUI();
+            renderDishes(dishesList);
+        }
+
+        function removeFromCart(dishId) {
+            cartDishes = cartDishes.filter(id => id !== dishId);
+            updateCartUI();
+            renderDishes(dishesList);
+            if (cartDishes.length === 0) closeModal('cart-modal');
+            else openCartModal();
+        }
+
+        function getValidCartItems() {
+            return cartDishes.map(id => dishesList.find(d => d.id === id)).filter(d => d && !isMonPhuDoNguoi(d));
+        }
+
+        function calculateCartTotal() {
+            const selectedItems = getValidCartItems();
+            const foodTotal = selectedItems.reduce((sum, d) => sum + (d.price || 0), 0);
+            let fixedTotal = 0;
+            globalFixedCostsList.forEach(item => {
+                let key = String(item.key || item.name || item.ten_mon || "").trim();
+                if (cartSelectedFixedCostKeys.includes(key)) {
+                    fixedTotal += parseFloat(item.value || item.price || item.gia || 0);
+                }
+            });
+            return selectedItems.length > 0 ? Math.round((foodTotal + fixedTotal) * 1.2) : 0;
+        }
+
+        function updateCartUI() {
+            const selectedItems = getValidCartItems();
+            cartDishes = selectedItems.map(d => d.id);
+            const count = selectedItems.length;
+            const total = calculateCartTotal();
+
+            const badge = document.getElementById('cart-badge');
+            const desktopBadge = document.getElementById('desktop-cart-badge');
+            const floatingBar = document.getElementById('floating-cart-bar');
+            const floatingPrice = document.getElementById('floating-cart-price');
+
+            if (badge) badge.innerText = count;
+            if (desktopBadge) desktopBadge.innerText = count;
+            if (floatingPrice) floatingPrice.innerText = total.toLocaleString('vi-VN') + ' đ';
+            if (floatingBar) floatingBar.classList.toggle('hidden', count === 0);
+        }
+
+        function clearCart() {
+            cartDishes = [];
+            cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
+            updateCartUI();
+            renderDishes(dishesList);
+            closeModal('cart-modal');
+            showToast("Đã xóa trắng thực đơn đang chọn", "info");
+        }
+
+        function getGroupedMenu(dishArray) {
+            const validDishes = (dishArray || []).filter(d => d && !isMonPhuDoNguoi(d));
+            let doNguoi = [];
+            let others = [];
+
+            const isPureDoNguoiDish = (d) => {
+                const n = String(d.name || "").toLowerCase();
+                const c = normalizeCategoryText(d.category);
+                return c.includes('đồ nguội') || c.includes('khai vị') || n.includes('nguội') || n.includes('5 món') || n.includes('khai vị');
+            };
+
+            const hasPureDoNguoi = validDishes.some(isPureDoNguoiDish);
+
+            validDishes.forEach(d => {
+                const role = getCourseRole(d);
+                if (role === 'starter') {
+                    if (isPureDoNguoiDish(d) || !hasPureDoNguoi) doNguoi.push(d);
+                    else others.push(d);
+                } else {
+                    others.push(d);
+                }
+            });
+
+            doNguoi.sort((a, b) => {
+                const subRank = (d) => {
+                    if (isPureDoNguoiDish(d)) return 0;
+                    const text = (String(d.category || "") + " " + String(d.name || "")).toLowerCase();
+                    if (text.includes('gỏi') || text.includes('nộm')) return 1;
+                    return 2;
+                };
+                return subRank(a) - subRank(b);
+            });
+
+            others.sort((a, b) => getCourseRank(a) - getCourseRank(b));
+            return { doNguoi, others };
+        }
+
+        function renderMenuHTMLToList(grouped, containerEl, mode = 'print') {
+            let index = 1;
+            containerEl.innerHTML = "";
+            let currentTotal = 0;
+
+            if (grouped.doNguoi.length > 0) {
+                if (mode === 'print') {
+                    const starterNames = grouped.doNguoi.map(d => d.name).join(' - ');
+                    containerEl.innerHTML += `
+                        <li class="flex items-start gap-3 mb-3.5">
+                            <span class="bg-forest text-gold-bright w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5">${index++}</span>
+                            <div>
+                                <span class="font-black text-forest uppercase tracking-wide text-[12px]">Món Khai Vị (${grouped.doNguoi.length} món)</span>
+                                <span class="text-[11px] font-semibold text-slate-600 italic mt-0.5 block leading-relaxed">${starterNames}</span>
+                            </div>
+                        </li>
+                    `;
+                } else {
+                    let itemsHtml = grouped.doNguoi.map(d => {
+                        currentTotal += (d.price || 0);
+                        return `
+                            <div class="flex justify-between items-center pl-7 pr-1 py-1.5 border-b border-forest/10 last:border-0">
+                                <span class="text-xs text-slate-600 italic">- ${d.name}</span>
+                                ${mode === 'cart' ? `<button type="button" onclick="removeFromCart(${d.id})" class="text-rose-400 hover:text-rose-600 p-1.5 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+                            </div>
+                        `;
+                    }).join('');
+
+                    containerEl.innerHTML += `
+                        <li class="mb-2.5">
+                            <div class="flex items-center gap-2 text-xs text-forest bg-jadebg px-3 py-2 rounded-xl border border-forest/10">
+                                <span class="text-gold font-black">${index++}.</span>
+                                <span class="font-extrabold uppercase tracking-wide">Món Khai Vị</span>
+                            </div>
+                            ${itemsHtml}
+                        </li>
+                    `;
+                }
+            }
+
+            grouped.others.forEach(dish => {
+                if (mode === 'print') {
+                    containerEl.innerHTML += `
+                        <li class="flex items-center gap-3 text-[13px] font-semibold text-slate-800 mb-3.5">
+                            <span class="bg-forest text-gold-bright w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black">${index++}</span>
+                            <span class="font-bold tracking-wide">${dish.name}</span>
+                        </li>
+                    `;
+                } else {
+                    currentTotal += (dish.price || 0);
+                    containerEl.innerHTML += `
+                        <li class="flex justify-between items-center text-xs font-bold text-slate-700 border-b border-forest/10 py-2">
+                            <div class="flex items-center gap-2.5 pl-1">
+                                <span class="text-gold font-black">${index++}.</span>
+                                <span>${dish.name}</span>
+                            </div>
+                            ${mode === 'cart' ? `<button type="button" onclick="removeFromCart(${dish.id})" class="text-rose-400 hover:text-rose-600 p-1.5 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
+                        </li>
+                    `;
+                }
+            });
+
+            if (mode === 'cart') {
+                let currentCartFixedCost = 0;
+                let excludedItems = [];
+                let checkboxesHtml = '';
+
+                globalFixedCostsList.forEach(item => {
+                    let key = String(item.key || item.name || item.ten_mon || "").trim();
+                    let val = parseFloat(item.value || item.price || item.gia || 0);
+                    let lowerKey = key.toLowerCase();
+                    let isOptional = lowerKey.includes('rạp') || lowerKey.includes('bàn ghế') || lowerKey.includes('suối') || lowerKey.includes('nước ngọt');
+
+                    if (cartSelectedFixedCostKeys.includes(key)) currentCartFixedCost += val;
+                    else excludedItems.push(key);
+
+                    if (isOptional) {
+                        let isChecked = cartSelectedFixedCostKeys.includes(key);
+                        let safeKey = key.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+                        checkboxesHtml += `
+                            <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border ${isChecked ? 'border-jade shadow-sm' : 'border-slate-200 opacity-60'} select-none">
+                                <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCartFixedCost('${safeKey}')" class="accent-jade cursor-pointer w-3.5 h-3.5 rounded">
+                                <span class="text-[11px] font-bold ${isChecked ? 'text-forest' : 'text-slate-500'} capitalize">${key}</span>
+                            </label>
+                        `;
+                    }
+                });
+
+                const noteEl = document.getElementById('cart-total-note');
+                let statusHtml = excludedItems.length > 0
+                    ? `<div class="flex items-center gap-2 mb-2 border-b border-amber-200/70 pb-2"><i class="fa-solid fa-circle-exclamation text-amber-600"></i><span class="font-bold text-amber-800 italic text-[11px]">Đã trừ các mục: <span class="uppercase">${excludedItems.join(', ')}</span></span></div>`
+                    : `<div class="flex items-center gap-2 mb-2 border-b border-forest/15 pb-2"><i class="fa-solid fa-circle-check text-jade"></i><span class="font-bold text-forest italic text-[11px]">Đã bao gồm rạp, bàn ghế, chén đũa, nước ngọt, suối...</span></div>`;
+
+                if (noteEl) {
+                    noteEl.innerHTML = excludedItems.length > 0
+                        ? `<i class="fa-solid fa-circle-exclamation text-amber-600"></i> Thực đơn đã trừ: <b class="text-amber-800">${excludedItems.join(', ')}</b>`
+                        : `<i class="fa-solid fa-circle-check text-jade"></i> Đã bao gồm đầy đủ rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...`;
+                }
+
+                if (globalFixedCostsList.length > 0) {
+                    containerEl.innerHTML += `
+                        <li class="pt-3">
+                            <div class="${excludedItems.length > 0 ? 'bg-gold-soft border-gold/40' : 'bg-forest-light/80 border-forest/15'} border p-3 rounded-2xl">
+                                ${statusHtml}
+                                <div class="text-[10px] text-slate-500 font-extrabold mb-2 uppercase tracking-wider">Tùy chỉnh dịch vụ đi kèm:</div>
+                                <div class="flex flex-wrap gap-2">${checkboxesHtml}</div>
+                            </div>
+                        </li>
+                    `;
+                }
+
+                let finalCartPrice = Math.round((currentTotal + currentCartFixedCost) * 1.2);
+                document.getElementById('cart-total-price').innerText = finalCartPrice > 0 ? finalCartPrice.toLocaleString('vi-VN') + ' đ' : '0 đ';
+            }
+        }
+
+        function openCartModal() {
+            const selectedItems = getValidCartItems();
+            if (selectedItems.length === 0) {
+                showToast("Bạn chưa chọn món nào vào thực đơn!", "warn");
+                return;
+            }
+            const container = document.getElementById('cart-list-container');
+            const grouped = getGroupedMenu(selectedItems);
+            renderMenuHTMLToList(grouped, container, 'cart');
+            document.getElementById('cart-modal').classList.add('show');
+        }
+
+        function resetCustomerForm() {
+            document.getElementById('cust-name').value = '';
+            document.getElementById('cust-phone').value = '';
+            document.getElementById('cust-address').value = '';
+        }
+
+        // --- TELEGRAM & XUẤT ẢNH ---
+        async function sendTelegramNotification(name, phone, address, menuList, totalPrice) {
+            if (!TELEGRAM_BOT_TOKEN) return;
+
+            let menuText = "";
+            let idx = 1;
+            if (menuList.doNguoi.length > 0) {
+                menuText += `${idx++}. Món Khai Vị:\n`;
+                menuList.doNguoi.forEach(d => menuText += `   - ${d.name}\n`);
+            }
+            menuList.others.forEach(d => {
+                menuText += `${idx++}. ${d.name}\n`;
+            });
+
+            const message = `🔔 <b>CÓ ĐƠN ĐẶT TIỆC MỚI</b>\n\n` +
+                `👤 <b>Khách hàng:</b> ${name}\n` +
+                `📞 <b>SĐT:</b> ${phone}\n` +
+                `📍 <b>Địa chỉ:</b> ${address ? address : 'Không cung cấp'}\n\n` +
+                `🍽 <b>THỰC ĐƠN:</b>\n${menuText}\n` +
+                `💰 <b>Tổng tiền:</b> ${totalPrice}/Bàn\n` +
+                `⏰ <i>${new Date().toLocaleString('vi-VN')}</i>`;
+
+            try {
+                await fetch(`https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ chat_id: TELEGRAM_CHAT_ID, text: message, parse_mode: 'HTML' })
+                });
+            } catch (error) {
+                console.error("Lỗi gửi Telegram:", error);
+            }
+        }
+
+        async function processOrderAndDownload() {
+            const name = document.getElementById('cust-name').value.trim();
+            const phone = document.getElementById('cust-phone').value.trim();
+            const address = document.getElementById('cust-address').value.trim();
+            const totalPrice = document.getElementById('cart-total-price').innerText;
+
+            if (!name || !phone) {
+                showToast("Vui lòng nhập Tên và Số điện thoại khách hàng để lưu báo giá!", "warn");
+                document.getElementById('cust-name').focus();
+                return;
+            }
+
+            closeModal('cart-modal');
+
+            try {
+                await _supabase.from('khachhang').insert([{ ten_khach_hang: name, sdt: phone, dia_chi: address }]);
+            } catch (err) {
+                console.error("Lỗi lưu vào CSDL:", err);
+            }
+
+            const selectedItems = getValidCartItems();
+            const grouped = getGroupedMenu(selectedItems);
+            await sendTelegramNotification(name, phone, address, grouped, totalPrice);
+
+            document.getElementById('print-menu-title').innerText = "THỰC ĐƠN ĐÃI TIỆC";
+            renderMenuHTMLToList(grouped, document.getElementById('print-menu-list'), 'print');
+            document.getElementById('download-modal').classList.add('show');
+            downloadMenuImageOnly(name);
+        }
+
+        function downloadMenuImageOnly(customerName = 'Khach') {
+            const btn = document.getElementById('btn-final-download');
+            const originalHtml = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin text-base"></i> Đang xuất...';
+            btn.disabled = true;
+
+            const printArea = document.getElementById('menu-print-area');
+            html2canvas(printArea, { scale: 2.5, backgroundColor: "#ffffff", useCORS: true }).then(canvas => {
+                const link = document.createElement('a');
+                const safeName = customerName.replace(/\s+/g, '-').toLowerCase();
+                link.download = `Bao-Gia-Phi-Long-${safeName}-${Date.now()}.png`;
+                link.href = canvas.toDataURL("image/png");
+                link.click();
+
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                resetCustomerForm();
+                showToast("Đã xuất ảnh thực đơn thành công!", "success");
+            }).catch(e => {
+                console.error("Lỗi tạo ảnh: ", e);
+                btn.innerHTML = originalHtml;
+                btn.disabled = false;
+                showToast("Có sự cố tạo ảnh tải về, vui lòng thử lại!", "warn");
+            });
+        }
+
+        function openDownloadModalFromSampleDetail() {
+            closeModal('sample-detail-modal');
+            if (!currentSelectedSampleMenuId) return;
+            const menu = generatedSampleMenus.find(m => m.id === currentSelectedSampleMenuId);
+            if (!menu) return;
+
+            document.getElementById('print-menu-title').innerText = "THỰC ĐƠN ĐÃI TIỆC";
+            const grouped = getGroupedMenu(menu.dishes);
+            renderMenuHTMLToList(grouped, document.getElementById('print-menu-list'), 'print');
+            document.getElementById('download-modal').classList.add('show');
+            downloadMenuImageOnly('Menu-Mau');
+        }
+
+        // --- HIỂN THỊ DANH SÁCH MÓN ĂN ---
+        function renderDishes(listToRender = dishesList) {
+            const container = document.getElementById("dishes-container");
+            const filterContainer = document.getElementById("dish-category-filters");
+            const prevScrollLeft = filterContainer ? filterContainer.scrollLeft : 0;
+
+            const categoriesCount = { "Tất cả": 0 };
+            const categoryDisplayMap = { "tất cả": "Tất cả" };
+
+            listToRender.forEach(dish => {
+                if (isMonPhuDoNguoi(dish)) return;
+                const rawCat = String(dish.category ? dish.category.replace(/\s+/g, ' ').trim() : "Món Khác");
+                const lowerCat = rawCat.toLowerCase();
+                categoriesCount["Tất cả"]++;
+                if (!categoryDisplayMap[lowerCat]) {
+                    categoryDisplayMap[lowerCat] = rawCat.toUpperCase();
+                }
+                const unifiedCat = categoryDisplayMap[lowerCat];
+                categoriesCount[unifiedCat] = (categoriesCount[unifiedCat] || 0) + 1;
+            });
+
+            const targetOrder = [
+                "tất cả", "đồ nguội", "món gỏi", "món súp", "món bò",
+                "món tôm và mực", "tôm và mực", "món cá", "heo và vịt", "món gà",
+                "món lẩu", "món cơm", "món tráng miệng"
+            ];
+
+            const getSortWeight = (catName) => {
+                const lower = catName.toLowerCase();
+                for (let i = 0; i < targetOrder.length; i++) {
+                    if (lower.includes(targetOrder[i]) || targetOrder[i].includes(lower)) return i;
+                }
+                return 999;
+            };
+
+            const sortedCategories = Object.keys(categoriesCount).sort((a, b) => getSortWeight(a) - getSortWeight(b));
+            if (!sortedCategories.some(c => normalizeCategoryText(c) === normalizeCategoryText(activeDishCategory))) {
+                activeDishCategory = "Tất cả";
+            }
+
+            if (filterContainer) {
+                filterContainer.innerHTML = "";
+                const catIcons = {
+                    'tất cả': '🍽️', 'đồ nguội': '🥗', 'món gỏi': '🥙', 'món súp': '🍲',
+                    'món bò': '🥩', 'món tôm': '🦐', 'tôm': '🦐', 'món cá': '🐟', 'heo': '🍖',
+                    'vịt': '🦆', 'món gà': '🍗', 'món lẩu': '🥘', 'món cơm': '🍚', 'tráng miệng': '🍮'
+                };
+
+                sortedCategories.forEach(cat => {
+                    const btn = document.createElement("button");
+                    const isActive = normalizeCategoryText(cat) === normalizeCategoryText(activeDishCategory);
+                    const catLower = cat.toLowerCase();
+                    let icon = '';
+                    for (const [key, val] of Object.entries(catIcons)) {
+                        if (catLower.includes(key)) { icon = val + ' '; break; }
+                    }
+
+                    btn.className = `snap-start shrink-0 px-3.5 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
+                        isActive
+                            ? 'bg-forest text-white border-forest shadow-sm'
+                            : 'bg-jadebg text-forest/85 border-forest/10 hover:border-gold/60'
+                    }`;
+                    btn.innerHTML = `<span>${icon}${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-gold-bright' : 'bg-white text-forest/70'}">${categoriesCount[cat]}</span>`;
+                    btn.onclick = () => { activeDishCategory = cat; renderDishes(listToRender); };
+                    filterContainer.appendChild(btn);
+                });
+
+                filterContainer.scrollLeft = prevScrollLeft;
+            }
+
+            container.innerHTML = "";
+            let mainDishes = [];
+            let subDishes = [];
+
+            const matchesSearch = (d) => !searchQuery || String(d.name || "").toLowerCase().includes(searchQuery) || String(d.category || "").toLowerCase().includes(searchQuery);
+            const activeCatLower = normalizeCategoryText(activeDishCategory);
+
+            if (activeDishCategory === "Tất cả") {
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && matchesSearch(d));
+            } else if (activeCatLower === "đồ nguội") {
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && normalizeCategoryText(d.category) === "đồ nguội" && matchesSearch(d));
+                subDishes = listToRender.filter(d => isMonPhuDoNguoi(d) && matchesSearch(d));
+            } else {
+                mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && normalizeCategoryText(d.category || "Món Khác") === activeCatLower && matchesSearch(d));
+            }
+
+            // Cập nhật danh sách món đang hiển thị cho Video-Style Showcase Modal
+            currentDisplayedDishes = [...mainDishes, ...subDishes];
+
+            if (mainDishes.length === 0 && subDishes.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full py-14 text-center bg-white rounded-3xl border border-forest/10">
+                        <i class="fa-solid fa-utensils text-3xl text-forest/25 mb-3"></i>
+                        <p class="text-sm font-bold text-forest/75">Không tìm thấy món ăn phù hợp</p>
+                        <p class="text-xs text-slate-400 mt-1">Thử tìm với từ khóa khác hoặc chọn danh mục "Tất cả"</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const renderCard = (dish, isMonPhu) => {
+                if (!dish || !dish.name) return;
+                const isSubDish = Boolean(isMonPhu) || isMonPhuDoNguoi(dish);
+
+                const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60";
+                const description = dish.description || dynamicExplanationGenerator(dish.name, dish.id);
+
+                let isNew = Boolean(dish.is_new);
+                if (!isNew && dish.timestamp) {
+                    const dishDate = new Date(dish.timestamp);
+                    if (dishDate > new Date(Date.now() - 14 * 24 * 60 * 60 * 1000)) isNew = true;
+                }
+
+                const isInCart = !isSubDish && cartDishes.includes(dish.id);
+                const newBadgeHtml = isNew
+                    ? `<span class="absolute top-3 left-3 bg-forest text-gold-bright text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider flex items-center gap-1 z-10 border border-gold/40"><i class="fa-solid fa-sparkles text-[8px]"></i> Mới</span>`
+                    : '';
+
+                const selectedBadgeHtml = isInCart
+                    ? `<span class="absolute top-3 right-3 w-7 h-7 rounded-full bg-gold text-forest-dark flex items-center justify-center shadow-md z-10"><i class="fa-solid fa-check text-xs"></i></span>`
+                    : '';
+
+                let buttonHtml = isSubDish
+                    ? `<div class="mt-auto w-full py-2.5 rounded-xl text-[11px] font-bold bg-jadebg text-slate-400 text-center select-none"><i class="fa-solid fa-eye mr-1"></i> Món phụ đồ nguội (Chỉ xem)</div>`
+                    : `<button type="button" onclick="toggleCart(${dish.id})" class="mt-auto w-full py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+                        isInCart
+                            ? 'bg-gold text-forest-dark shadow-sm hover:bg-gold-bright'
+                            : 'bg-jadebg text-forest border border-forest/15 hover:bg-forest hover:text-white hover:border-forest'
+                    }">
+                        <i class="fa-solid ${isInCart ? 'fa-check' : 'fa-plus'}"></i>
+                        ${isInCart ? 'Đã chọn vào thực đơn' : 'Chọn món này'}
+                    </button>`;
+
+                const card = document.createElement("div");
+                card.className = `dish-card flex flex-col ${isInCart ? 'selected-card' : ''}`;
+                card.innerHTML = `
+                    <div class="aspect-[4/3] w-full overflow-hidden bg-jadebg relative cursor-pointer group" onclick="openImageModal(${dish.id}, ${isSubDish})">
+                        ${newBadgeHtml}
+                        ${selectedBadgeHtml}
+                        <img src="${imgUrl}" alt="${dish.name}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60'">
+                        <div class="absolute bottom-2.5 right-2.5 bg-deepwater/70 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full opacity-90 group-hover:bg-forest transition-colors flex items-center gap-1 border border-white/15">
+                            <i class="fa-solid fa-expand text-[9px] text-gold-bright"></i> Xem chi tiết
+                        </div>
+                    </div>
+                    <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                        <div class="space-y-1.5">
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-jade">${dish.category || 'Món ngon'}</span>
+                            <h4 class="font-bold text-[15px] text-forest leading-snug line-clamp-2 cursor-pointer hover:text-jade transition-colors" onclick="openImageModal(${dish.id}, ${isSubDish})">${dish.name}</h4>
+                            <p class="text-[11px] text-slate-500 leading-relaxed line-clamp-2">${description}</p>
+                        </div>
+                        ${buttonHtml}
+                    </div>
+                `;
+                container.appendChild(card);
+            };
+
+            mainDishes.forEach(dish => renderCard(dish, false));
+
+            if (subDishes.length > 0) {
+                const divider = document.createElement("div");
+                divider.className = "col-span-full mt-4 border-t border-dashed border-forest/20 pt-5";
+                divider.innerHTML = `<h5 class="font-extrabold text-forest text-xs uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-layer-group text-gold"></i> Hình Ảnh Món Phụ Đính Kèm (Tham khảo minh họa)</h5>`;
+                container.appendChild(divider);
+                subDishes.forEach(dish => renderCard(dish, true));
+            }
+        }
+    </script>
+</body>
+</html>
