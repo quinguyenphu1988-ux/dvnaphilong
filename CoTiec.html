@@ -1,0 +1,2089 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+    <meta name="color-scheme" content="light">
+
+    <!-- PWA & Mobile App Meta Tags -->
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Phi Long Staff">
+    <meta name="application-name" content="Phi Long Staff">
+    <meta name="theme-color" content="#0F3D2E">
+    <link rel="icon" type="image/png" href="https://i.postimg.cc/CLt4khwr/logo.png">
+    <link rel="apple-touch-icon" href="https://i.postimg.cc/CLt4khwr/logo.png">
+
+    <title>Dịch Vụ Nấu Ăn PHI LONG — Lịch Tiệc Nhân Viên</title>
+
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome 6.4.0 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Supabase JS v2 (defer để không chặn hiển thị, tự fallback sang REST fetch nếu bị chặn) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+    <!-- Lunar JavaScript (defer để không chặn hiển thị) -->
+    <script defer src="https://cdn.jsdelivr.net/npm/lunar-javascript/lunar.min.js"></script>
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700;800&display=swap" rel="stylesheet">
+
+    <script>
+        if (window.tailwind) {
+            tailwind.config = {
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Be Vietnam Pro"', 'system-ui', 'sans-serif'],
+                            serif: ['"Playfair Display"', 'Georgia', 'serif'],
+                        },
+                        colors: {
+                            jadebg: '#F2F7F4',
+                            forest: {
+                                DEFAULT: '#0F3D2E',
+                                dark: '#09271D',
+                                light: '#E7F3EC',
+                            },
+                            deepwater: '#0A262E',
+                            jade: '#059669',
+                            gold: {
+                                DEFAULT: '#C59B43',
+                                bright: '#D4AF37',
+                                soft: '#FBF5E6',
+                            },
+                        },
+                    },
+                },
+            };
+        }
+    </script>
+
+    <style>
+        html, body {
+            background-color: #F2F7F4 !important;
+            color: #132A22 !important;
+            font-family: 'Be Vietnam Pro', system-ui, -apple-system, sans-serif;
+            overflow-x: hidden;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        .glass-header {
+            background: rgba(15, 61, 46, 0.96);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        @keyframes fadeUp {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .party-card-anim { animation: fadeUp 0.25s ease-out both; }
+
+        /* Thanh điều hướng đáy cố định trên Mobile */
+        #mobile-bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: rgba(255, 255, 255, 0.98);
+            backdrop-filter: blur(14px);
+            -webkit-backdrop-filter: blur(14px);
+            border-top: 1px solid rgba(15, 61, 46, 0.12);
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            padding: 8px 12px calc(8px + env(safe-area-inset-bottom)) 12px;
+            z-index: 60;
+            box-shadow: 0 -6px 24px rgba(15, 61, 46, 0.08);
+        }
+
+        @media (min-width: 768px) {
+            #mobile-bottom-nav { display: none !important; }
+        }
+        @media (max-width: 767px) {
+            #desktop-nav-tabs { display: none !important; }
+            body { padding-bottom: 76px; }
+            footer { display: none !important; }
+        }
+
+        /* Khung chat co giãn theo màn hình */
+        .chat-shell {
+            height: calc(100vh - 160px);
+            min-height: 430px;
+        }
+        @media (min-width: 768px) {
+            .chat-shell {
+                height: calc(100vh - 205px);
+                min-height: 500px;
+            }
+        }
+
+        /* Banner thông báo nổi (Toast) */
+        #toast-box {
+            position: fixed;
+            top: 76px;
+            left: 50%;
+            transform: translateX(-50%) translateY(-18px);
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: all 0.25s cubic-bezier(0.22, 1, 0.36, 1);
+            width: min(92vw, 420px);
+        }
+        #toast-box.show {
+            opacity: 1;
+            transform: translateX(-50%) translateY(0);
+            pointer-events: auto;
+        }
+
+        /* Modal Lịch Tháng Âm - Dương */
+        .calendar-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            z-index: 9990;
+            background: rgba(10, 38, 46, 0.72);
+            backdrop-filter: blur(8px);
+            -webkit-backdrop-filter: blur(8px);
+            align-items: center;
+            justify-content: center;
+            padding: 12px;
+        }
+        .calendar-modal.show { display: flex; }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-emerald-200 selection:text-forest-dark">
+
+    <!-- ==================== HEADER CỐ ĐỊNH ==================== -->
+    <header class="glass-header text-white sticky top-0 z-50 border-b border-gold/30 shadow-lg">
+        <div class="max-w-4xl mx-auto px-3 sm:px-5 py-2.5 sm:py-3 flex items-center justify-between gap-2">
+            <!-- Logo & Tiêu đề -->
+            <div class="flex items-center gap-2.5 min-w-0">
+                <div class="w-10 h-10 sm:w-11 sm:h-11 rounded-2xl bg-white p-1 border border-gold/60 shadow-sm shrink-0 flex items-center justify-center">
+                    <img
+                        src="https://i.postimg.cc/CLt4khwr/logo.png"
+                        alt="Logo Dịch Vụ Nấu Ăn Phi Long"
+                        class="w-full h-full object-contain rounded-xl"
+                        onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+                    >
+                    <span class="hidden font-serif font-bold text-forest text-sm">PL</span>
+                </div>
+                <div class="min-w-0">
+                    <h1 class="font-serif text-sm sm:text-lg font-bold tracking-wide text-white truncate leading-tight">
+                        Dịch Vụ Nấu Ăn PHI LONG
+                    </h1>
+                    <p id="last-updated-text" class="text-[10px] sm:text-xs font-medium text-gold-bright truncate mt-0.5">
+                        Lịch Tiệc Nhân Viên • Đang kết nối...
+                    </p>
+                </div>
+            </div>
+
+            <!-- Nút Chuông Thông Báo & Nút Làm Mới -->
+            <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                <button
+                    id="notif-toggle-btn"
+                    type="button"
+                    onclick="toggleNotificationSetting()"
+                    class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-gold hover:text-forest-dark border border-gold/40 text-xs font-bold text-white transition-all active:scale-95 cursor-pointer"
+                    title="Bật/Tắt thông báo & âm thanh"
+                    aria-label="Bật hoặc tắt thông báo"
+                >
+                    <i id="notif-icon" class="fa-solid fa-bell text-gold-bright"></i>
+                    <span id="notif-label" class="hidden sm:inline">Chuông: BẬT</span>
+                </button>
+
+                <button
+                    id="refresh-btn"
+                    type="button"
+                    onclick="handleManualRefresh()"
+                    class="inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-gold hover:text-forest-dark border border-gold/40 text-xs font-bold text-white transition-all active:scale-95 cursor-pointer"
+                    aria-label="Làm mới dữ liệu"
+                >
+                    <i id="refresh-icon" class="fa-solid fa-rotate text-gold-bright"></i>
+                    <span class="hidden sm:inline">Làm mới</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- ==================== DESKTOP TAB NAVIGATION ==================== -->
+    <nav id="desktop-nav-tabs" class="bg-white/95 backdrop-blur-md border-b border-forest/10 sticky top-[62px] sm:top-[68px] z-40 shadow-sm">
+        <div class="max-w-4xl mx-auto px-5 py-2 flex items-center gap-2">
+            <button
+                type="button"
+                id="desktop-tab-schedule"
+                onclick="switchMainTab('schedule')"
+                class="px-4 py-2 rounded-xl text-sm font-bold bg-forest text-white flex items-center gap-2 transition-all cursor-pointer shadow-sm"
+            >
+                <i class="fa-solid fa-calendar-days text-gold-bright"></i>
+                <span>Lịch Tiệc Mới</span>
+            </button>
+            <button
+                type="button"
+                id="desktop-tab-chat"
+                onclick="switchMainTab('chat')"
+                class="relative px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-forest-light hover:text-forest flex items-center gap-2 transition-all cursor-pointer"
+            >
+                <i class="fa-solid fa-comments text-gold"></i>
+                <span>Trò Chuyện</span>
+                <span id="desktop-unread-badge" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-rose-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center">0</span>
+            </button>
+        </div>
+    </nav>
+
+    <!-- ==================== NỘI DUNG CHÍNH ==================== -->
+    <main class="flex-1 w-full max-w-4xl mx-auto px-3.5 sm:px-5 py-4 sm:py-5">
+
+        <!-- ==================== TAB 1: LỊCH TIỆC MỚI (READ-ONLY) ==================== -->
+        <div id="view-schedule" class="space-y-4">
+
+            <!-- THẺ ĐỒNG HỒ SỐ & LỊCH DƯƠNG - LỊCH ÂM TRỰC TIẾP -->
+            <section aria-label="Đồng hồ và lịch âm dương" class="bg-gradient-to-br from-deepwater via-forest to-[#165B43] text-white rounded-3xl p-4 sm:p-5 border border-gold/40 shadow-lg relative overflow-hidden">
+                <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-gold/10 blur-2xl pointer-events-none"></div>
+                <div class="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-3.5">
+                    <div class="flex items-center gap-3.5">
+                        <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/10 border border-gold/40 flex items-center justify-center shrink-0 shadow-inner">
+                            <i class="fa-regular fa-clock text-gold-bright text-xl sm:text-2xl"></i>
+                        </div>
+                        <div>
+                            <div class="flex items-baseline gap-2">
+                                <span id="live-clock-time" class="font-mono text-2xl sm:text-3xl font-extrabold tracking-wider text-white leading-none">--:--:--</span>
+                                <span id="live-clock-period" class="px-2 py-0.5 rounded-full bg-gold/25 border border-gold/50 text-gold-bright text-[10px] sm:text-xs font-bold uppercase tracking-wide">--</span>
+                            </div>
+                            <p id="live-solar-date" class="text-xs sm:text-sm font-semibold text-emerald-100 mt-1">Đang cập nhật lịch dương...</p>
+                            <p id="live-lunar-date" class="text-[11px] sm:text-xs font-bold text-gold-bright mt-0.5 flex items-center gap-1.5">
+                                <i class="fa-solid fa-moon text-[10px]"></i>
+                                <span>---</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <button
+                        type="button"
+                        onclick="openCalendarModal()"
+                        class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-2xl bg-gold hover:bg-gold-bright text-forest-dark text-xs sm:text-sm font-extrabold shadow-md transition-all active:scale-95 cursor-pointer shrink-0"
+                    >
+                        <i class="fa-solid fa-calendar-days"></i>
+                        <span>Xem Lịch Tháng</span>
+                    </button>
+                </div>
+            </section>
+
+            <!-- 3 THẺ THỐNG KÊ NHANH -->
+            <section aria-label="Thống kê lịch tiệc" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
+                <div class="bg-white rounded-2xl p-3 sm:p-4 border border-forest/10 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] sm:text-xs font-bold text-slate-500 uppercase tracking-wide leading-tight">Tiệc mới</span>
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-forest-light text-forest flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-calendar-days text-xs"></i>
+                        </span>
+                    </div>
+                    <p id="stat-total-parties" class="text-xl sm:text-2xl font-extrabold text-forest mt-1.5 leading-none">0</p>
+                    <p class="text-[10px] text-slate-400 mt-1 truncate">Đang chờ phục vụ</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 sm:p-4 border border-amber-500/25 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] sm:text-xs font-bold text-amber-700 uppercase tracking-wide leading-tight">Trong 3 ngày</span>
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-bell text-xs"></i>
+                        </span>
+                    </div>
+                    <p id="stat-near-parties" class="text-xl sm:text-2xl font-extrabold text-amber-600 mt-1.5 leading-none">0</p>
+                    <p class="text-[10px] text-slate-400 mt-1 truncate">Hôm nay &amp; 3 ngày tới</p>
+                </div>
+
+                <div class="bg-white rounded-2xl p-3 sm:p-4 border border-gold/30 shadow-sm flex flex-col justify-between">
+                    <div class="flex items-center justify-between gap-1">
+                        <span class="text-[10px] sm:text-xs font-bold text-forest uppercase tracking-wide leading-tight">Tổng số bàn</span>
+                        <span class="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-gold-soft text-gold flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-utensils text-xs"></i>
+                        </span>
+                    </div>
+                    <p id="stat-total-tables" class="text-xl sm:text-2xl font-extrabold text-deepwater mt-1.5 leading-none">0</p>
+                    <p class="text-[10px] text-slate-400 mt-1 truncate">Bàn cần chuẩn bị</p>
+                </div>
+            </section>
+
+            <!-- THANH TÌM KIẾM & BỘ LỌC NHANH -->
+            <section class="bg-white rounded-2xl p-3.5 sm:p-4 border border-forest/10 shadow-sm space-y-3">
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-forest/45 text-xs"></i>
+                    <input
+                        id="search-input"
+                        type="text"
+                        placeholder="Tìm tên khách, địa chỉ, loại tiệc hoặc tên món..."
+                        class="w-full bg-jadebg border border-forest/15 rounded-xl pl-9 pr-9 py-2.5 text-xs sm:text-sm font-medium text-forest placeholder:text-slate-400 focus:outline-none focus:border-jade focus:bg-white transition-all"
+                        oninput="handleSearchChange()"
+                    >
+                    <button
+                        id="clear-search-btn"
+                        type="button"
+                        onclick="clearSearch()"
+                        aria-label="Xóa từ khóa tìm kiếm"
+                        class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-forest cursor-pointer"
+                    >
+                        <i class="fa-solid fa-circle-xmark text-base"></i>
+                    </button>
+                </div>
+
+                <div id="filter-pills" class="no-scrollbar flex items-center gap-2 overflow-x-auto pb-0.5">
+                    <button type="button" data-filter="all" onclick="setQuickFilter('all')" class="filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-forest text-white border-forest shadow-sm">Tất cả</button>
+                    <button type="button" data-filter="today" onclick="setQuickFilter('today')" class="filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-jadebg text-forest/85 border-forest/15 hover:border-gold">Hôm nay</button>
+                    <button type="button" data-filter="near3" onclick="setQuickFilter('near3')" class="filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-jadebg text-forest/85 border-forest/15 hover:border-gold">3 ngày tới</button>
+                    <button type="button" data-filter="week" onclick="setQuickFilter('week')" class="filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-jadebg text-forest/85 border-forest/15 hover:border-gold">Tuần này</button>
+                </div>
+            </section>
+
+            <!-- TRẠNG THÁI ĐANG TẢI (SKELETON) -->
+            <section id="loading-state" class="space-y-3.5">
+                <div class="bg-white rounded-2xl p-4 border border-forest/10 shadow-sm animate-pulse space-y-3">
+                    <div class="flex justify-between items-center">
+                        <div class="h-5 w-28 bg-emerald-100 rounded-full"></div>
+                        <div class="h-7 w-20 bg-emerald-100 rounded-xl"></div>
+                    </div>
+                    <div class="h-6 w-2/3 bg-slate-200 rounded-lg"></div>
+                    <div class="grid grid-cols-3 gap-2">
+                        <div class="h-12 bg-jadebg rounded-xl"></div>
+                        <div class="h-12 bg-jadebg rounded-xl"></div>
+                        <div class="h-12 bg-jadebg rounded-xl"></div>
+                    </div>
+                    <div class="h-20 bg-jadebg rounded-xl"></div>
+                </div>
+            </section>
+
+            <!-- BANNER LỖI KẾT NỐI RÕ RÀNG (KHÔNG BAO GIỜ TREO SPINNER) -->
+            <section id="error-state" class="hidden bg-white rounded-3xl p-6 sm:p-8 border border-rose-200 shadow-sm text-center space-y-3">
+                <div class="w-14 h-14 mx-auto rounded-full bg-rose-50 text-rose-600 flex items-center justify-center">
+                    <i class="fa-solid fa-wifi text-2xl"></i>
+                </div>
+                <h2 class="font-serif text-lg sm:text-xl font-bold text-forest">Không thể tải dữ liệu lịch tiệc</h2>
+                <p id="error-detail" class="text-xs sm:text-sm text-slate-600 max-w-md mx-auto leading-relaxed">
+                    Kết nối mạng chậm hoặc bị gián đoạn. Vui lòng kiểm tra 4G/Wi-Fi rồi bấm nút bên dưới.
+                </p>
+                <button
+                    type="button"
+                    onclick="loadScheduleData(true)"
+                    class="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-forest hover:bg-forest-dark text-white text-xs sm:text-sm font-bold shadow-md transition cursor-pointer"
+                >
+                    <i class="fa-solid fa-rotate"></i> Thử tải lại
+                </button>
+            </section>
+
+            <!-- TRẠNG THÁI TRỐNG -->
+            <section id="empty-state" class="hidden bg-white rounded-3xl p-8 border border-forest/10 shadow-sm text-center space-y-2.5">
+                <div class="w-14 h-14 mx-auto rounded-full bg-forest-light text-forest flex items-center justify-center">
+                    <i class="fa-solid fa-calendar-check text-2xl text-gold"></i>
+                </div>
+                <h2 id="empty-title" class="font-serif text-lg font-bold text-forest">Chưa có tiệc nào trong mục này</h2>
+                <p id="empty-subtitle" class="text-xs sm:text-sm text-slate-500">
+                    Hiện tại chưa có lịch tiệc mới phù hợp với bộ lọc đang chọn.
+                </p>
+                <button
+                    id="reset-filter-btn"
+                    type="button"
+                    onclick="resetAllFilters()"
+                    class="hidden mt-2 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-forest text-white text-xs font-bold hover:bg-forest-dark transition cursor-pointer"
+                >
+                    <i class="fa-solid fa-list"></i> Xem tất cả tiệc mới
+                </button>
+            </section>
+
+            <!-- DANH SÁCH THẺ TIỆC -->
+            <section id="parties-list" class="space-y-4 pb-4" aria-label="Danh sách lịch tiệc mới"></section>
+        </div>
+
+        <!-- ==================== TAB 2: TRÒ CHUYỆN NỘI BỘ ==================== -->
+        <div id="view-chat" class="hidden">
+            <div class="chat-shell bg-white rounded-3xl border border-forest/15 shadow-sm flex flex-col overflow-hidden">
+
+                <!-- Header Khung Chat -->
+                <div class="bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white px-3.5 sm:px-4 py-3 flex items-center justify-between gap-2 shrink-0">
+                    <div class="flex items-center gap-2.5 min-w-0">
+                        <div class="w-9 h-9 rounded-full bg-white/10 border border-gold/50 flex items-center justify-center shrink-0">
+                            <i class="fa-solid fa-comments text-gold-bright text-sm"></i>
+                        </div>
+                        <div class="min-w-0">
+                            <h2 class="text-sm sm:text-base font-bold leading-tight truncate">Trò Chuyện Nội Bộ</h2>
+                            <p class="text-[10px] sm:text-[11px] text-emerald-100/80 flex items-center gap-1.5 truncate">
+                                <span id="chat-live-dot" class="w-2 h-2 rounded-full bg-emerald-400 inline-block"></span>
+                                <span id="chat-status-text">Đang kết nối...</span>
+                            </p>
+                        </div>
+                    </div>
+
+                    <!-- Nút Báo Telegram & Nút Đổi Tên -->
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button
+                            id="telegram-toggle-btn"
+                            type="button"
+                            onclick="toggleTelegramAlert()"
+                            class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/50 text-[11px] font-bold text-white transition cursor-pointer"
+                            title="Tự động gửi tin nhắn về nhóm Telegram"
+                        >
+                            <i class="fa-brands fa-telegram text-sky-300 text-xs"></i>
+                            <span id="telegram-toggle-label">Báo TG: BẬT</span>
+                        </button>
+
+                        <button
+                            id="change-name-btn"
+                            type="button"
+                            onclick="openNamePrompt()"
+                            class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-gold hover:text-forest-dark border border-gold/40 text-[11px] font-bold text-white transition cursor-pointer max-w-[115px] sm:max-w-[140px]"
+                            title="Đổi tên hiển thị của bạn"
+                        >
+                            <span id="current-staff-name-label" class="truncate">Đặt tên</span>
+                            <i class="fa-solid fa-pen text-[9px] text-gold-bright shrink-0"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Khung nhập / đổi tên thành viên -->
+                <div id="staff-name-prompt" class="hidden bg-gold-soft/95 border-b border-gold/40 px-4 py-3.5 shrink-0">
+                    <p class="text-xs font-bold text-forest mb-2 flex items-center gap-1.5">
+                        <i class="fa-solid fa-id-badge text-gold"></i>
+                        <span>Nhập tên của bạn để mọi người nhận ra khi nhắn tin:</span>
+                    </p>
+                    <form onsubmit="saveStaffName(event)" class="flex items-center gap-2">
+                        <input
+                            id="staff-name-input"
+                            type="text"
+                            maxlength="30"
+                            placeholder="VD: Anh Nam, Chị Lan, Tổ Rạp, Bếp trưởng..."
+                            class="flex-1 bg-white border border-forest/20 rounded-xl px-3.5 py-2 text-xs sm:text-sm font-semibold text-forest focus:outline-none focus:border-jade"
+                        >
+                        <button
+                            type="submit"
+                            class="px-4 py-2 rounded-xl bg-forest hover:bg-forest-dark text-white text-xs sm:text-sm font-bold shadow-sm transition cursor-pointer shrink-0"
+                        >
+                            Lưu tên
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Vùng danh sách tin nhắn -->
+                <div id="chat-messages-container" class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-3 bg-jadebg/65">
+                    <div class="py-12 text-center text-slate-400 text-xs">
+                        <i class="fa-solid fa-spinner fa-spin text-lg text-jade mb-2"></i>
+                        <p>Đang tải cuộc trò chuyện...</p>
+                    </div>
+                </div>
+
+                <!-- Khu vực nhập tin nhắn -->
+                <div class="bg-white border-t border-forest/10 px-3 sm:px-4 pt-2.5 pb-3 space-y-2 shrink-0">
+                    <!-- Thẻ tiệc đang gắn -->
+                    <div id="attached-party-bar" class="hidden items-center justify-between gap-2 bg-gold-soft border border-gold/50 rounded-xl px-3 py-1.5">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <i class="fa-solid fa-tag text-gold text-xs shrink-0"></i>
+                            <span id="attached-party-text" class="text-xs font-bold text-forest truncate"></span>
+                        </div>
+                        <button
+                            type="button"
+                            onclick="clearAttachedParty()"
+                            aria-label="Bỏ gắn thẻ tiệc"
+                            class="text-slate-500 hover:text-rose-600 cursor-pointer shrink-0 px-1"
+                        >
+                            <i class="fa-solid fa-xmark text-sm"></i>
+                        </button>
+                    </div>
+
+                    <!-- Thanh tin nhắn nhanh 1 chạm -->
+                    <div class="no-scrollbar flex items-center gap-1.5 overflow-x-auto pb-0.5">
+                        <button type="button" onclick="sendQuickReply('Đã nhận lịch')" class="shrink-0 px-3 py-1 rounded-full bg-jadebg hover:bg-forest-light border border-forest/15 text-[11px] font-semibold text-forest transition cursor-pointer">Đã nhận lịch</button>
+                        <button type="button" onclick="sendQuickReply('Đang chuẩn bị')" class="shrink-0 px-3 py-1 rounded-full bg-jadebg hover:bg-forest-light border border-forest/15 text-[11px] font-semibold text-forest transition cursor-pointer">Đang chuẩn bị</button>
+                        <button type="button" onclick="sendQuickReply('Đang giao hàng')" class="shrink-0 px-3 py-1 rounded-full bg-jadebg hover:bg-forest-light border border-forest/15 text-[11px] font-semibold text-forest transition cursor-pointer">Đang giao hàng</button>
+                        <button type="button" onclick="sendQuickReply('Đã tới nơi')" class="shrink-0 px-3 py-1 rounded-full bg-jadebg hover:bg-forest-light border border-forest/15 text-[11px] font-semibold text-forest transition cursor-pointer">Đã tới nơi</button>
+                    </div>
+
+                    <!-- Ô nhập tin nhắn + Nút gửi -->
+                    <form onsubmit="handleSendMessage(event)" class="flex items-center gap-2">
+                        <input
+                            id="chat-input"
+                            type="text"
+                            autocomplete="off"
+                            placeholder="Nhập tin nhắn trao đổi với nhóm..."
+                            class="flex-1 bg-jadebg border border-forest/15 rounded-2xl px-4 py-2.5 text-xs sm:text-sm font-medium text-forest placeholder:text-slate-400 focus:outline-none focus:border-jade focus:bg-white transition"
+                        >
+                        <button
+                            id="chat-send-btn"
+                            type="submit"
+                            aria-label="Gửi tin nhắn"
+                            class="w-11 h-11 rounded-2xl bg-forest hover:bg-forest-dark text-gold-bright flex items-center justify-center shadow-md transition active:scale-95 cursor-pointer shrink-0"
+                        >
+                            <i class="fa-solid fa-paper-plane text-sm"></i>
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MOBILE BOTTOM NAVIGATION ==================== -->
+    <nav id="mobile-bottom-nav" aria-label="Điều hướng chính trên điện thoại">
+        <button
+            type="button"
+            id="mobile-tab-schedule"
+            onclick="switchMainTab('schedule')"
+            class="flex-1 flex flex-col items-center justify-center gap-1 py-1 text-forest font-extrabold text-[11px] cursor-pointer transition"
+        >
+            <i class="fa-solid fa-calendar-days text-lg text-gold"></i>
+            <span>Lịch Tiệc Mới</span>
+        </button>
+
+        <button
+            type="button"
+            id="mobile-tab-chat"
+            onclick="switchMainTab('chat')"
+            class="relative flex-1 flex flex-col items-center justify-center gap-1 py-1 text-slate-500 font-bold text-[11px] cursor-pointer transition"
+        >
+            <div class="relative inline-flex">
+                <i class="fa-solid fa-comments text-lg"></i>
+                <span id="mobile-unread-badge" class="hidden absolute -top-1.5 -right-3 min-w-[18px] h-[18px] px-1 rounded-full bg-rose-600 text-white text-[10px] font-extrabold inline-flex items-center justify-center shadow">0</span>
+            </div>
+            <span>Trò Chuyện</span>
+        </button>
+    </nav>
+
+    <!-- FOOTER DESKTOP -->
+    <footer class="bg-deepwater text-emerald-100/75 text-center py-3.5 px-4 text-[11px] border-t border-gold/25">
+        <p>© 2026 <strong class="text-gold-bright">Dịch Vụ Nấu Ăn Phi Long</strong> • Bảng theo dõi lịch tiệc &amp; trao đổi nội bộ nhân viên</p>
+    </footer>
+
+    <!-- BANNER THÔNG BÁO NỔI (TOAST) -->
+    <div id="toast-box">
+        <div class="bg-deepwater text-white px-4 py-3 rounded-2xl shadow-2xl border border-gold/50 flex items-start gap-2.5">
+            <i id="toast-icon" class="fa-solid fa-bell text-gold-bright text-sm mt-0.5 shrink-0"></i>
+            <div class="min-w-0 flex-1">
+                <p id="toast-title" class="text-xs font-extrabold text-gold-bright leading-tight truncate"></p>
+                <p id="toast-text" class="text-xs text-white/95 leading-snug mt-0.5 break-words"></p>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL LỊCH THÁNG ÂM - DƯƠNG ==================== -->
+    <div id="calendar-modal" class="calendar-modal" onclick="if(event.target === this) closeCalendarModal()" role="dialog" aria-modal="true" aria-label="Lịch Tháng Âm Dương">
+        <div class="bg-white rounded-3xl w-full max-w-lg max-h-[92vh] flex flex-col overflow-hidden shadow-2xl border border-gold/40" onclick="event.stopPropagation()">
+            <div class="bg-gradient-to-r from-deepwater via-forest to-[#165B43] text-white px-4 sm:px-5 py-3.5 flex items-center justify-between gap-2 shrink-0">
+                <div class="flex items-center gap-2.5 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-white/10 border border-gold/40 flex items-center justify-center shrink-0">
+                        <i class="fa-solid fa-calendar-days text-gold-bright"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 id="cal-month-title" class="font-serif text-base sm:text-lg font-bold leading-tight truncate">Tháng -- / ----</h2>
+                        <p id="cal-lunar-year-subtitle" class="text-[11px] text-gold-bright font-semibold truncate">Lịch Âm - Dương &amp; Lịch Tiệc</p>
+                    </div>
+                </div>
+                <button
+                    type="button"
+                    onclick="closeCalendarModal()"
+                    aria-label="Đóng lịch tháng"
+                    class="w-9 h-9 rounded-full bg-white/10 hover:bg-gold hover:text-forest-dark text-white flex items-center justify-center transition cursor-pointer shrink-0"
+                >
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+
+            <div class="px-4 py-2.5 bg-jadebg border-b border-forest/10 flex items-center justify-between gap-2 shrink-0">
+                <button type="button" onclick="changeCalendarMonth(-1)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-forest hover:text-white border border-forest/15 text-forest text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                    <i class="fa-solid fa-chevron-left text-[10px]"></i> Tháng trước
+                </button>
+                <button type="button" onclick="goToTodayCalendar()" class="px-3.5 py-1.5 rounded-xl bg-gold-soft hover:bg-gold border border-gold/50 text-forest text-xs font-extrabold transition cursor-pointer">
+                    Hôm nay
+                </button>
+                <button type="button" onclick="changeCalendarMonth(1)" class="px-3 py-1.5 rounded-xl bg-white hover:bg-forest hover:text-white border border-forest/15 text-forest text-xs font-bold transition cursor-pointer flex items-center gap-1">
+                    Tháng sau <i class="fa-solid fa-chevron-right text-[10px]"></i>
+                </button>
+            </div>
+
+            <div class="flex-1 overflow-y-auto p-3.5 sm:p-4 space-y-4">
+                <div class="grid grid-cols-7 gap-1 text-center text-[11px] font-extrabold text-forest/70 uppercase">
+                    <div class="py-1">T2</div>
+                    <div class="py-1">T3</div>
+                    <div class="py-1">T4</div>
+                    <div class="py-1">T5</div>
+                    <div class="py-1">T6</div>
+                    <div class="py-1 text-amber-700">T7</div>
+                    <div class="py-1 text-rose-600">CN</div>
+                </div>
+
+                <div id="calendar-days-grid" class="grid grid-cols-7 gap-1.5"></div>
+
+                <div class="flex flex-wrap items-center justify-center gap-3 text-[11px] text-slate-500 pt-1 border-t border-forest/10">
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-rose-500 inline-block"></span> Ngày có tiệc mới</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-full bg-forest inline-block"></span> Hôm nay</span>
+                    <span class="inline-flex items-center gap-1.5"><span class="text-rose-600 font-extrabold">1/X</span> Mùng 1 Âm</span>
+                </div>
+
+                <div class="bg-jadebg rounded-2xl p-3.5 border border-forest/15 space-y-2.5">
+                    <div class="flex items-center justify-between gap-2">
+                        <h3 id="cal-selected-date-title" class="text-xs font-extrabold uppercase tracking-wide text-forest">Chọn một ngày để xem tiệc</h3>
+                        <span id="cal-selected-date-lunar" class="text-[11px] font-bold text-gold"></span>
+                    </div>
+                    <div id="cal-selected-parties-list" class="space-y-2 text-xs text-slate-500"></div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== JAVASCRIPT LOGIC ==================== -->
+    <script>
+        (function () {
+            'use strict';
+
+            // ==================== 1. CẤU HÌNH HỆ THỐNG ====================
+            const SUPABASE_URL = "https://bspmwdqsylxksentufch.supabase.co";
+            const SUPABASE_KEY = "sb_publishable_WP5SkUmNvNV-5Wnu7c8N4A_LSUOU0hZ";
+            const LOGO_URL = "https://i.postimg.cc/CLt4khwr/logo.png";
+            const TELEGRAM_TOKEN = "8580811533:AAE1IMKPv3QG3TD2fLK2dBp-yYGt29phNZ8";
+            const TELEGRAM_CHAT_ID = "-5197568749";
+            const REQUEST_TIMEOUT_MS = 8000;
+
+            let _supabase = null;
+            let usingRestFallback = false;
+
+            // ==================== 2. SAFE STORAGE & PWA MANIFEST ====================
+            function safeGetStorage(key, fallback = '') {
+                try {
+                    const val = window.localStorage.getItem(key);
+                    return val !== null ? val : fallback;
+                } catch (e) {
+                    return fallback;
+                }
+            }
+
+            function safeSetStorage(key, value) {
+                try {
+                    window.localStorage.setItem(key, String(value));
+                } catch (e) {
+                    // Bỏ qua an toàn trên WebView hạn chế hoặc file://
+                }
+            }
+
+            function injectDynamicPwaManifest() {
+                try {
+                    if (window.location.protocol !== 'http:' && window.location.protocol !== 'https:') return;
+                    const manifest = {
+                        name: "Dịch Vụ Nấu Ăn Phi Long - Nhân Viên",
+                        short_name: "Phi Long Staff",
+                        start_url: window.location.href,
+                        display: "standalone",
+                        orientation: "portrait",
+                        background_color: "#F2F7F4",
+                        theme_color: "#0F3D2E",
+                        icons: [
+                            { src: LOGO_URL, sizes: "192x192", type: "image/png" },
+                            { src: LOGO_URL, sizes: "512x512", type: "image/png" }
+                        ]
+                    };
+                    const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+                    const linkEl = document.createElement('link');
+                    linkEl.rel = 'manifest';
+                    linkEl.href = URL.createObjectURL(blob);
+                    document.head.appendChild(linkEl);
+                } catch (e) {
+                    // Bỏ qua an toàn
+                }
+            }
+
+            // ==================== 3. LỚP DỮ LIỆU KÉP (SUPABASE JS + REST FETCH FALLBACK + 8s TIMEOUT) ====================
+            function initSupabaseClient() {
+                try {
+                    if (window.supabase && typeof window.supabase.createClient === 'function') {
+                        _supabase = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+                        usingRestFallback = false;
+                        return;
+                    }
+                } catch (e) {
+                    console.warn('Supabase JS init failed, switching to REST fetch:', e);
+                }
+                _supabase = null;
+                usingRestFallback = true;
+            }
+
+            /** Gọi REST API trực tiếp kèm AbortController timeout 8 giây */
+            async function restFetch(endpoint, options = {}) {
+                const controller = new AbortController();
+                const timer = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+
+                try {
+                    const headers = Object.assign({
+                        'apikey': SUPABASE_KEY,
+                        'Authorization': `Bearer ${SUPABASE_KEY}`,
+                        'Accept': 'application/json',
+                    }, options.headers || {});
+
+                    const res = await fetch(`${SUPABASE_URL}/rest/v1/${endpoint}`, {
+                        method: options.method || 'GET',
+                        headers: headers,
+                        body: options.body || undefined,
+                        signal: controller.signal,
+                    });
+
+                    if (!res.ok) {
+                        const errText = await res.text().catch(() => '');
+                        throw new Error(`HTTP ${res.status}${errText ? ': ' + errText.slice(0, 80) : ''}`);
+                    }
+                    const text = await res.text();
+                    return text ? JSON.parse(text) : [];
+                } catch (err) {
+                    if (err && err.name === 'AbortError') {
+                        throw new Error('Hết thời gian chờ (quá 8 giây). Mạng đang chậm hoặc không ổn định.');
+                    }
+                    throw err;
+                } finally {
+                    clearTimeout(timer);
+                }
+            }
+
+            /** Chạy Promise có giới hạn 8 giây */
+            function withTimeout(promise, ms = REQUEST_TIMEOUT_MS) {
+                return new Promise((resolve, reject) => {
+                    const timer = setTimeout(() => {
+                        reject(new Error('Hết thời gian chờ (quá 8 giây). Vui lòng thử tải lại.'));
+                    }, ms);
+                    promise.then(
+                        (val) => { clearTimeout(timer); resolve(val); },
+                        (err) => { clearTimeout(timer); reject(err); }
+                    );
+                });
+            }
+
+            async function dbSelect(table, queryStr = 'select=*') {
+                if (_supabase) {
+                    try {
+                        let req = _supabase.from(table).select('*');
+                        if (table === 'staff_chat') {
+                            req = req.order('created_at', { ascending: false }).limit(100);
+                        }
+                        const { data, error } = await withTimeout(req);
+                        if (error) throw error;
+                        return data || [];
+                    } catch (err) {
+                        // Fallback sang REST fetch nếu client gặp sự cố
+                        console.warn(`Fallback REST cho bảng ${table}:`, err.message);
+                        usingRestFallback = true;
+                    }
+                }
+                return await restFetch(`${table}?${queryStr}`);
+            }
+
+            async function dbInsertChat(payload) {
+                if (_supabase && !usingRestFallback) {
+                    try {
+                        const { data, error } = await withTimeout(
+                            _supabase.from('staff_chat').insert([payload]).select().single()
+                        );
+                        if (error) throw error;
+                        return data;
+                    } catch (err) {
+                        console.warn('Fallback REST insert chat:', err.message);
+                    }
+                }
+                const resData = await restFetch('staff_chat', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Prefer': 'return=representation',
+                    },
+                    body: JSON.stringify(payload),
+                });
+                return Array.isArray(resData) ? resData[0] : resData;
+            }
+
+            // ==================== 4. TRẠNG THÁI ỨNG DỤNG ====================
+            let activeMenus = [];
+            let knownMenuIds = new Set();
+            let initialMenusLoaded = false;
+            let dishesMap = new Map();
+            let currentFilter = 'all';
+            let searchQuery = '';
+            let isLoadingSchedule = false;
+
+            let activeMainTab = 'schedule';
+            let staffName = safeGetStorage('phi_long_staff_name', '').trim();
+            let notifEnabled = safeGetStorage('phi_long_notif_enabled', 'true') !== 'false';
+            let telegramAlertEnabled = safeGetStorage('phi_long_tg_enabled', 'true') !== 'false';
+
+            let chatMessages = [];
+            let chatMessageIds = new Set();
+            let activePartyRef = null;
+            let unreadCount = 0;
+            let isSendingChat = false;
+            let initialChatLoaded = false;
+
+            let audioCtx = null;
+            let toastTimer = null;
+
+            // Trạng thái Lịch Tháng Âm - Dương
+            const initNow = new Date();
+            let calViewYear = initNow.getFullYear();
+            let calViewMonth = initNow.getMonth();
+            let calSelectedDateStr = `${initNow.getFullYear()}-${String(initNow.getMonth() + 1).padStart(2, '0')}-${String(initNow.getDate()).padStart(2, '0')}`;
+
+            // Tham chiếu DOM
+            const viewSchedule = document.getElementById('view-schedule');
+            const viewChat = document.getElementById('view-chat');
+            const loadingState = document.getElementById('loading-state');
+            const errorState = document.getElementById('error-state');
+            const errorDetail = document.getElementById('error-detail');
+            const emptyState = document.getElementById('empty-state');
+            const emptyTitle = document.getElementById('empty-title');
+            const emptySubtitle = document.getElementById('empty-subtitle');
+            const resetFilterBtn = document.getElementById('reset-filter-btn');
+            const partiesListEl = document.getElementById('parties-list');
+
+            const notifToggleBtn = document.getElementById('notif-toggle-btn');
+            const notifIcon = document.getElementById('notif-icon');
+            const notifLabel = document.getElementById('notif-label');
+            const refreshBtn = document.getElementById('refresh-btn');
+            const refreshIcon = document.getElementById('refresh-icon');
+            const lastUpdatedText = document.getElementById('last-updated-text');
+
+            const statTotalParties = document.getElementById('stat-total-parties');
+            const statNearParties = document.getElementById('stat-near-parties');
+            const statTotalTables = document.getElementById('stat-total-tables');
+
+            const searchInput = document.getElementById('search-input');
+            const clearSearchBtn = document.getElementById('clear-search-btn');
+
+            const chatStatusText = document.getElementById('chat-status-text');
+            const chatLiveDot = document.getElementById('chat-live-dot');
+            const telegramToggleBtn = document.getElementById('telegram-toggle-btn');
+            const telegramToggleLabel = document.getElementById('telegram-toggle-label');
+            const currentStaffNameLabel = document.getElementById('current-staff-name-label');
+            const staffNamePrompt = document.getElementById('staff-name-prompt');
+            const staffNameInput = document.getElementById('staff-name-input');
+            const chatMessagesContainer = document.getElementById('chat-messages-container');
+            const attachedPartyBar = document.getElementById('attached-party-bar');
+            const attachedPartyText = document.getElementById('attached-party-text');
+            const chatInput = document.getElementById('chat-input');
+            const chatSendBtn = document.getElementById('chat-send-btn');
+
+            const desktopUnreadBadge = document.getElementById('desktop-unread-badge');
+            const mobileUnreadBadge = document.getElementById('mobile-unread-badge');
+
+            const liveClockTime = document.getElementById('live-clock-time');
+            const liveClockPeriod = document.getElementById('live-clock-period');
+            const liveSolarDate = document.getElementById('live-solar-date');
+            const liveLunarDate = document.getElementById('live-lunar-date');
+            const calendarModal = document.getElementById('calendar-modal');
+            const calMonthTitle = document.getElementById('cal-month-title');
+            const calLunarYearSubtitle = document.getElementById('cal-lunar-year-subtitle');
+            const calendarDaysGrid = document.getElementById('calendar-days-grid');
+            const calSelectedDateTitle = document.getElementById('cal-selected-date-title');
+            const calSelectedDateLunar = document.getElementById('cal-selected-date-lunar');
+            const calSelectedPartiesList = document.getElementById('cal-selected-parties-list');
+
+            // ==================== 5. HÀM TIỆN ÍCH CHUNG ====================
+            function escapeHtml(str) {
+                return String(str || '')
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+
+            function parseLocalDate(dateStr) {
+                if (!dateStr) return null;
+                const parts = String(dateStr).trim().split('-');
+                if (parts.length !== 3) return null;
+                const y = parseInt(parts[0], 10);
+                const m = parseInt(parts[1], 10) - 1;
+                const d = parseInt(parts[2], 10);
+                if (isNaN(y) || isNaN(m) || isNaN(d)) return null;
+                return new Date(y, m, d);
+            }
+
+            function getDayDiffFromToday(dateStr) {
+                const target = parseLocalDate(dateStr);
+                if (!target) return 9999;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                return Math.round((target.getTime() - today.getTime()) / (1000 * 60 * 60 * 24));
+            }
+
+            function isInCurrentWeek(dateStr) {
+                const target = parseLocalDate(dateStr);
+                if (!target) return false;
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const dayOfWeek = today.getDay();
+                const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+                const monday = new Date(today);
+                monday.setDate(today.getDate() + diffToMonday);
+                const sunday = new Date(monday);
+                sunday.setDate(monday.getDate() + 6);
+                return target >= monday && target <= sunday;
+            }
+
+            function formatSolarDateWithWeekday(dateStr) {
+                const d = parseLocalDate(dateStr);
+                if (!d) return dateStr || 'Chưa rõ ngày';
+                const weekdays = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                return `${weekdays[d.getDay()]}, ${dd}/${mm}/${d.getFullYear()}`;
+            }
+
+            function formatShortDate(dateStr) {
+                const d = parseLocalDate(dateStr);
+                if (!d) return '';
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}`;
+            }
+
+            function getCurrentTimeLabel() {
+                const now = new Date();
+                return `Cập nhật ${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            }
+
+            function resolveMenuDishes(dishIds) {
+                if (!Array.isArray(dishIds)) return [];
+                return dishIds
+                    .map((id) => dishesMap.get(String(id)))
+                    .filter(Boolean);
+            }
+
+            function getAvatarColorClass(name) {
+                const palette = [
+                    'bg-emerald-700 text-white',
+                    'bg-teal-700 text-white',
+                    'bg-amber-700 text-white',
+                    'bg-sky-700 text-white',
+                    'bg-indigo-700 text-white',
+                    'bg-rose-700 text-white',
+                ];
+                let hash = 0;
+                const str = String(name || 'NV');
+                for (let i = 0; i < str.length; i++) {
+                    hash = (hash * 31 + str.charCodeAt(i)) % palette.length;
+                }
+                return palette[Math.abs(hash) % palette.length];
+            }
+
+            function getInitialLetter(name) {
+                const clean = String(name || 'N').trim();
+                if (!clean) return 'N';
+                const parts = clean.split(/\s+/);
+                return parts[parts.length - 1].charAt(0).toUpperCase();
+            }
+
+            // ==================== 6. ÂM THANH & HỆ THỐNG THÔNG BÁO AN TOÀN ====================
+            function playNotificationChime() {
+                if (!notifEnabled) return;
+                try {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    if (!audioCtx) audioCtx = new AudioCtx();
+                    if (audioCtx.state === 'suspended') audioCtx.resume();
+
+                    const now = audioCtx.currentTime;
+                    const osc = audioCtx.createOscillator();
+                    const gain = audioCtx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(1174.66, now + 0.12);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.exponentialRampToValueAtTime(0.16, now + 0.02);
+                    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.35);
+                    osc.connect(gain);
+                    gain.connect(audioCtx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.36);
+                } catch (e) {
+                    // Bỏ qua an toàn nếu trình duyệt chặn tự phát âm thanh
+                }
+            }
+
+            function showToastBanner(title, text, isWarn = false) {
+                const box = document.getElementById('toast-box');
+                const titleEl = document.getElementById('toast-title');
+                const textEl = document.getElementById('toast-text');
+                const iconEl = document.getElementById('toast-icon');
+                if (!box) return;
+
+                titleEl.textContent = title || 'Thông báo';
+                textEl.textContent = text || '';
+                iconEl.className = isWarn
+                    ? 'fa-solid fa-triangle-exclamation text-amber-300 text-sm mt-0.5 shrink-0'
+                    : 'fa-solid fa-bell text-gold-bright text-sm mt-0.5 shrink-0';
+
+                box.classList.add('show');
+                clearTimeout(toastTimer);
+                toastTimer = setTimeout(() => box.classList.remove('show'), 3600);
+            }
+
+            function triggerAppNotification(title, body) {
+                if (!notifEnabled) return;
+                playNotificationChime();
+                showToastBanner(title, body, false);
+
+                // 1. Cầu nối Android APK WebView (nếu có)
+                try {
+                    if (window.AndroidBridge && typeof window.AndroidBridge.showNotification === 'function') {
+                        window.AndroidBridge.showNotification(String(title), String(body));
+                        return;
+                    }
+                } catch (e) {}
+
+                // 2. Web Notification API (nếu đã được cấp quyền)
+                try {
+                    if ('Notification' in window && window.Notification.permission === 'granted') {
+                        new window.Notification(title, { body: body, icon: LOGO_URL });
+                    }
+                } catch (e) {}
+            }
+
+            function updateNotificationBtnUI() {
+                if (notifEnabled) {
+                    notifIcon.className = 'fa-solid fa-bell text-gold-bright';
+                    notifLabel.textContent = 'Chuông: BẬT';
+                    notifToggleBtn.className = 'inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/10 hover:bg-gold hover:text-forest-dark border border-gold/40 text-xs font-bold text-white transition-all active:scale-95 cursor-pointer';
+                } else {
+                    notifIcon.className = 'fa-solid fa-bell-slash text-slate-300';
+                    notifLabel.textContent = 'Chuông: TẮT';
+                    notifToggleBtn.className = 'inline-flex items-center justify-center gap-1.5 px-2.5 sm:px-3 py-2 rounded-xl bg-white/5 hover:bg-white/15 border border-white/20 text-xs font-bold text-slate-300 transition-all active:scale-95 cursor-pointer';
+                }
+            }
+
+            window.toggleNotificationSetting = function () {
+                notifEnabled = !notifEnabled;
+                safeSetStorage('phi_long_notif_enabled', notifEnabled);
+                updateNotificationBtnUI();
+
+                if (notifEnabled) {
+                    playNotificationChime();
+                    try {
+                        if ('Notification' in window && window.Notification.permission === 'default') {
+                            window.Notification.requestPermission().catch(() => {});
+                        }
+                    } catch (e) {}
+                    showToastBanner('Đã bật thông báo', 'Bạn sẽ nghe chuông báo khi có tiệc mới hoặc tin nhắn.');
+                } else {
+                    showToastBanner('Đã tắt thông báo', 'Tạm tắt chuông báo trên thiết bị này.');
+                }
+            };
+
+            // ==================== 7. ĐỒNG HỒ SỐ & LỊCH THÁNG ÂM - DƯƠNG ====================
+            function getVietnameseCanChiYear(lunarYear) {
+                const can = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
+                const chi = ['Thân', 'Dậu', 'Tuất', 'Hợi', 'Tý', 'Sửu', 'Dần', 'Mão', 'Thìn', 'Tỵ', 'Ngọ', 'Mùi'];
+                return `${can[lunarYear % 10]} ${chi[lunarYear % 12]}`;
+            }
+
+            function getLunarDetails(year, month1Based, day) {
+                if (typeof window.Solar === 'undefined') {
+                    return { loaded: false, day: 0, month: 0, isLeap: false, year: year, text: '---', shortText: '--', canChi: '' };
+                }
+                try {
+                    const solar = window.Solar.fromYmd(year, month1Based, day);
+                    const lunar = solar.getLunar();
+                    const lDay = lunar.getDay();
+                    const lMonth = Math.abs(lunar.getMonth());
+                    const isLeap = lunar.getMonth() < 0;
+                    const lYear = lunar.getYear();
+                    const dd = String(lDay).padStart(2, '0');
+                    const mm = String(lMonth).padStart(2, '0');
+                    const leapStr = isLeap ? ' (Nhuận)' : '';
+                    const canChi = getVietnameseCanChiYear(lYear);
+                    return {
+                        loaded: true,
+                        day: lDay,
+                        month: lMonth,
+                        isLeap,
+                        year: lYear,
+                        canChi,
+                        text: `${dd}/${mm} Âm lịch${leapStr} • Năm ${canChi}`,
+                        shortText: lDay === 1 ? `1/${lMonth}${isLeap ? 'N' : ''}` : String(lDay),
+                    };
+                } catch (e) {
+                    return { loaded: false, day: 0, month: 0, isLeap: false, year: year, text: '---', shortText: '--', canChi: '' };
+                }
+            }
+
+            function getLunarDateString(dateStr) {
+                const d = parseLocalDate(dateStr);
+                if (!d) return '---';
+                const info = getLunarDetails(d.getFullYear(), d.getMonth() + 1, d.getDate());
+                if (!info.loaded) return '---';
+                return `${String(info.day).padStart(2, '0')}/${String(info.month).padStart(2, '0')}${info.isLeap ? ' (Nhuận)' : ''} Âm`;
+            }
+
+            let lastClockDateKey = '';
+            let lastClockLunarLoaded = false;
+
+            function updateLiveClockAndDate() {
+                const now = new Date();
+                const hh = now.getHours();
+                const mm = now.getMinutes();
+                const ss = now.getSeconds();
+
+                liveClockTime.textContent = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}:${String(ss).padStart(2, '0')}`;
+
+                let period = 'Tối';
+                if (hh >= 5 && hh < 11) period = 'Sáng';
+                else if (hh >= 11 && hh < 14) period = 'Trưa';
+                else if (hh >= 14 && hh < 18) period = 'Chiều';
+                liveClockPeriod.textContent = period;
+
+                const isLunarReady = typeof window.Solar !== 'undefined';
+                const dateKey = `${now.getFullYear()}-${now.getMonth() + 1}-${now.getDate()}`;
+
+                if (dateKey !== lastClockDateKey || (isLunarReady && !lastClockLunarLoaded)) {
+                    lastClockDateKey = dateKey;
+                    lastClockLunarLoaded = isLunarReady;
+
+                    const weekdays = ['Chủ Nhật', 'Thứ Hai', 'Thứ Ba', 'Thứ Tư', 'Thứ Năm', 'Thứ Sáu', 'Thứ Bảy'];
+                    const dd = String(now.getDate()).padStart(2, '0');
+                    const mo = String(now.getMonth() + 1).padStart(2, '0');
+                    liveSolarDate.textContent = `${weekdays[now.getDay()]}, ${dd}/${mo}/${now.getFullYear()}`;
+
+                    const lunarInfo = getLunarDetails(now.getFullYear(), now.getMonth() + 1, now.getDate());
+                    liveLunarDate.innerHTML = `<i class="fa-solid fa-moon text-[10px]"></i><span>${escapeHtml(lunarInfo.text)}</span>`;
+
+                    // Nếu thư viện Lịch Âm vừa tải xong sau khi thẻ tiệc đã render, vẽ lại ngày Âm trên thẻ tiệc
+                    if (isLunarReady && activeMenus.length > 0) {
+                        renderPartiesList();
+                    }
+                }
+            }
+
+            window.openCalendarModal = function () {
+                const now = new Date();
+                calViewYear = now.getFullYear();
+                calViewMonth = now.getMonth();
+                calSelectedDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                renderMonthCalendar();
+                calendarModal.classList.add('show');
+                document.body.style.overflow = 'hidden';
+            };
+
+            window.closeCalendarModal = function () {
+                calendarModal.classList.remove('show');
+                document.body.style.overflow = '';
+            };
+
+            window.changeCalendarMonth = function (delta) {
+                calViewMonth += delta;
+                if (calViewMonth < 0) { calViewMonth = 11; calViewYear--; }
+                else if (calViewMonth > 11) { calViewMonth = 0; calViewYear++; }
+                renderMonthCalendar();
+            };
+
+            window.goToTodayCalendar = function () {
+                const now = new Date();
+                calViewYear = now.getFullYear();
+                calViewMonth = now.getMonth();
+                calSelectedDateStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+                renderMonthCalendar();
+            };
+
+            function renderMonthCalendar() {
+                const month1Based = calViewMonth + 1;
+                calMonthTitle.textContent = `Tháng ${String(month1Based).padStart(2, '0')} / ${calViewYear}`;
+
+                const midLunar = getLunarDetails(calViewYear, month1Based, 15);
+                calLunarYearSubtitle.textContent = midLunar.canChi
+                    ? `Năm ${midLunar.canChi} • Lịch Âm - Dương`
+                    : 'Lịch Âm - Dương & Lịch Tiệc';
+
+                const partyCountByDate = new Map();
+                activeMenus.forEach((m) => {
+                    if (!m.date) return;
+                    const key = String(m.date).trim();
+                    partyCountByDate.set(key, (partyCountByDate.get(key) || 0) + 1);
+                });
+
+                const firstDay = new Date(calViewYear, calViewMonth, 1);
+                const daysInMonth = new Date(calViewYear, calViewMonth + 1, 0).getDate();
+                const startOffset = (firstDay.getDay() + 6) % 7;
+
+                const today = new Date();
+                const todayKey = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
+
+                calendarDaysGrid.innerHTML = '';
+
+                for (let i = 0; i < startOffset; i++) {
+                    const emptyCell = document.createElement('div');
+                    emptyCell.className = 'h-12 sm:h-14 rounded-xl bg-slate-50/60';
+                    calendarDaysGrid.appendChild(emptyCell);
+                }
+
+                for (let day = 1; day <= daysInMonth; day++) {
+                    const dateKey = `${calViewYear}-${String(month1Based).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+                    const lunar = getLunarDetails(calViewYear, month1Based, day);
+                    const partyCount = partyCountByDate.get(dateKey) || 0;
+                    const isToday = dateKey === todayKey;
+                    const isSelected = dateKey === calSelectedDateStr;
+                    const isFirstLunar = lunar.loaded && lunar.day === 1;
+
+                    const cell = document.createElement('button');
+                    cell.type = 'button';
+
+                    let cls = 'relative h-12 sm:h-14 rounded-xl flex flex-col items-center justify-center transition cursor-pointer border ';
+                    if (isSelected) cls += 'bg-forest text-white border-forest shadow-md ring-2 ring-gold/60';
+                    else if (isToday) cls += 'bg-forest-light text-forest border-forest/40 font-extrabold';
+                    else if (partyCount > 0) cls += 'bg-gold-soft/80 text-forest border-gold/50 hover:bg-gold-soft';
+                    else cls += 'bg-white text-slate-800 border-forest/10 hover:bg-jadebg';
+                    cell.className = cls;
+
+                    const lunarColor = isSelected
+                        ? (isFirstLunar ? 'text-gold-bright font-extrabold' : 'text-emerald-100/90')
+                        : (isFirstLunar ? 'text-rose-600 font-extrabold' : 'text-slate-400');
+
+                    const dotHtml = partyCount > 0
+                        ? `<span class="absolute top-1 right-1 min-w-[14px] h-[14px] px-0.5 rounded-full bg-rose-500 text-white text-[9px] font-extrabold flex items-center justify-center leading-none shadow-sm">${partyCount}</span>`
+                        : '';
+
+                    cell.innerHTML = `
+                        ${dotHtml}
+                        <span class="text-xs sm:text-sm font-bold leading-none">${day}</span>
+                        <span class="text-[9px] sm:text-[10px] leading-none mt-1 ${lunarColor}">${escapeHtml(lunar.shortText)}</span>
+                    `;
+
+                    cell.addEventListener('click', () => {
+                        calSelectedDateStr = dateKey;
+                        renderMonthCalendar();
+                    });
+
+                    calendarDaysGrid.appendChild(cell);
+                }
+
+                renderSelectedCalendarDayParties();
+            }
+
+            function renderSelectedCalendarDayParties() {
+                const parsed = parseLocalDate(calSelectedDateStr);
+                if (!parsed) {
+                    calSelectedDateTitle.textContent = 'Chọn một ngày để xem tiệc';
+                    calSelectedDateLunar.textContent = '';
+                    calSelectedPartiesList.innerHTML = '';
+                    return;
+                }
+
+                calSelectedDateTitle.textContent = formatSolarDateWithWeekday(calSelectedDateStr);
+                calSelectedDateLunar.textContent = getLunarDateString(calSelectedDateStr);
+
+                const dayParties = activeMenus.filter((m) => String(m.date || '').trim() === calSelectedDateStr);
+
+                if (dayParties.length === 0) {
+                    calSelectedPartiesList.innerHTML = `<p class="text-xs italic text-slate-400">Không có lịch tiệc mới nào trong ngày này.</p>`;
+                    return;
+                }
+
+                calSelectedPartiesList.innerHTML = '';
+                dayParties.forEach((m) => {
+                    const shortD = formatShortDate(m.date);
+                    const partyRefText = `${m.type || 'Tiệc'} — ${m.customer || 'Khách'}${shortD ? ' (' + shortD + ')' : ''}`;
+                    const item = document.createElement('div');
+                    item.className = 'bg-white rounded-xl p-2.5 border border-forest/15 flex items-center justify-between gap-2 shadow-sm';
+                    item.innerHTML = `
+                        <div class="min-w-0">
+                            <p class="text-xs font-extrabold text-forest truncate">${escapeHtml(m.type || 'Tiệc')} — ${escapeHtml(m.customer || 'Khách hàng')}</p>
+                            <p class="text-[11px] text-slate-500 mt-0.5 truncate">
+                                <i class="fa-solid fa-utensils text-gold mr-1"></i>${parseInt(m.tables, 10) || 0} bàn
+                                <span class="mx-1">•</span>
+                                <i class="fa-solid fa-clock text-sky-700 mr-1"></i>${escapeHtml(m.timeparty || 'Chưa hẹn giờ')}
+                            </p>
+                        </div>
+                        <button type="button" class="cal-discuss-btn shrink-0 px-2.5 py-1.5 rounded-lg bg-gold-soft hover:bg-gold text-forest text-[11px] font-bold border border-gold/50 transition cursor-pointer">
+                            Trao đổi
+                        </button>
+                    `;
+                    item.querySelector('.cal-discuss-btn').addEventListener('click', () => {
+                        closeCalendarModal();
+                        openChatWithParty(partyRefText);
+                    });
+                    calSelectedPartiesList.appendChild(item);
+                });
+            }
+
+            // ==================== 8. CHUYỂN TAB CHÍNH ====================
+            window.switchMainTab = function (tab) {
+                activeMainTab = tab;
+                const isSchedule = tab === 'schedule';
+
+                viewSchedule.classList.toggle('hidden', !isSchedule);
+                viewChat.classList.toggle('hidden', isSchedule);
+
+                const dSched = document.getElementById('desktop-tab-schedule');
+                const dChat = document.getElementById('desktop-tab-chat');
+                if (isSchedule) {
+                    dSched.className = 'px-4 py-2 rounded-xl text-sm font-bold bg-forest text-white flex items-center gap-2 transition-all cursor-pointer shadow-sm';
+                    dChat.className = 'relative px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-forest-light hover:text-forest flex items-center gap-2 transition-all cursor-pointer';
+                } else {
+                    dSched.className = 'px-4 py-2 rounded-xl text-sm font-semibold text-slate-600 hover:bg-forest-light hover:text-forest flex items-center gap-2 transition-all cursor-pointer';
+                    dChat.className = 'relative px-4 py-2 rounded-xl text-sm font-bold bg-forest text-white flex items-center gap-2 transition-all cursor-pointer shadow-sm';
+                }
+
+                const mSched = document.getElementById('mobile-tab-schedule');
+                const mChat = document.getElementById('mobile-tab-chat');
+                if (isSchedule) {
+                    mSched.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-forest font-extrabold text-[11px] cursor-pointer transition';
+                    mSched.querySelector('i').className = 'fa-solid fa-calendar-days text-lg text-gold';
+                    mChat.className = 'relative flex-1 flex flex-col items-center justify-center gap-1 py-1 text-slate-500 font-bold text-[11px] cursor-pointer transition';
+                    mChat.querySelector('i').className = 'fa-solid fa-comments text-lg';
+                } else {
+                    mSched.className = 'flex-1 flex flex-col items-center justify-center gap-1 py-1 text-slate-500 font-bold text-[11px] cursor-pointer transition';
+                    mSched.querySelector('i').className = 'fa-solid fa-calendar-days text-lg';
+                    mChat.className = 'relative flex-1 flex flex-col items-center justify-center gap-1 py-1 text-forest font-extrabold text-[11px] cursor-pointer transition';
+                    mChat.querySelector('i').className = 'fa-solid fa-comments text-lg text-gold';
+
+                    unreadCount = 0;
+                    updateUnreadBadges();
+                    checkStaffNamePrompt();
+                    scrollChatToBottom(false);
+                }
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            function updateUnreadBadges() {
+                const show = unreadCount > 0 && activeMainTab !== 'chat';
+                const label = unreadCount > 99 ? '99+' : String(unreadCount);
+                desktopUnreadBadge.textContent = label;
+                mobileUnreadBadge.textContent = label;
+                desktopUnreadBadge.classList.toggle('hidden', !show);
+                mobileUnreadBadge.classList.toggle('hidden', !show);
+            }
+
+            window.handleManualRefresh = function () {
+                if (activeMainTab === 'schedule') loadScheduleData(true, false);
+                else loadChatMessages(true);
+            };
+
+            // ==================== 9. TAB 1 - LỊCH TIỆC MỚI (READ-ONLY) ====================
+            window.loadScheduleData = async function (isManualRefresh = false, isSilentPoll = false) {
+                if (isLoadingSchedule) return;
+                isLoadingSchedule = true;
+
+                if (!isSilentPoll) {
+                    refreshBtn.disabled = true;
+                    refreshIcon.classList.add('fa-spin');
+                    errorState.classList.add('hidden');
+                }
+
+                if (!isManualRefresh && !isSilentPoll && !initialMenusLoaded) {
+                    loadingState.classList.remove('hidden');
+                    partiesListEl.innerHTML = '';
+                    emptyState.classList.add('hidden');
+                }
+
+                try {
+                    const [menusData, dishesData] = await Promise.all([
+                        dbSelect('menus', 'select=*'),
+                        dbSelect('dishes', 'select=*'),
+                    ]);
+
+                    dishesMap = new Map();
+                    (dishesData || []).forEach((d) => {
+                        if (!d || d.id === undefined || d.id === null) return;
+                        dishesMap.set(String(d.id), {
+                            name: String(d.name || 'Món ăn').trim(),
+                            category: String(d.category || '').trim(),
+                        });
+                    });
+
+                    const newActiveMenus = (menusData || [])
+                        .filter((m) => m && m.status !== 'completed')
+                        .sort((a, b) => {
+                            const dateA = String(a.date || '9999-12-31');
+                            const dateB = String(b.date || '9999-12-31');
+                            if (dateA !== dateB) return dateA.localeCompare(dateB);
+                            return String(a.timeparty || '23:59').localeCompare(String(b.timeparty || '23:59'));
+                        });
+
+                    if (initialMenusLoaded) {
+                        newActiveMenus.forEach((m) => {
+                            const key = String(m.id);
+                            if (!knownMenuIds.has(key)) {
+                                const shortD = formatShortDate(m.date);
+                                triggerAppNotification(
+                                    'Có lịch tiệc mới!',
+                                    `${m.type || 'Tiệc'} — ${m.customer || 'Khách mới'} (${m.tables || 0} bàn${shortD ? ', ngày ' + shortD : ''})`
+                                );
+                            }
+                        });
+                    }
+
+                    activeMenus = newActiveMenus;
+                    knownMenuIds = new Set(activeMenus.map((m) => String(m.id)));
+                    initialMenusLoaded = true;
+
+                    loadingState.classList.add('hidden');
+                    errorState.classList.add('hidden');
+                    lastUpdatedText.textContent = getCurrentTimeLabel();
+
+                    updateSummaryStats();
+                    renderPartiesList();
+                    if (calendarModal.classList.contains('show')) {
+                        renderMonthCalendar();
+                    }
+
+                    if (isManualRefresh) {
+                        showToastBanner('Đã làm mới', 'Lịch tiệc mới nhất đã được đồng bộ.');
+                    }
+                } catch (err) {
+                    console.error('Lỗi tải lịch tiệc:', err);
+                    if (!isSilentPoll) {
+                        loadingState.classList.add('hidden');
+                        emptyState.classList.add('hidden');
+                        partiesListEl.innerHTML = '';
+                        errorDetail.textContent = err && err.message
+                            ? err.message
+                            : 'Không thể kết nối đến hệ thống dữ liệu. Vui lòng kiểm tra mạng và thử lại.';
+                        errorState.classList.remove('hidden');
+                        lastUpdatedText.textContent = 'Mất kết nối dữ liệu';
+                        if (isManualRefresh) {
+                            showToastBanner('Lỗi kết nối', 'Không thể làm mới lịch tiệc lúc này.', true);
+                        }
+                    }
+                } finally {
+                    isLoadingSchedule = false;
+                    if (!isSilentPoll) {
+                        refreshBtn.disabled = false;
+                        refreshIcon.classList.remove('fa-spin');
+                    }
+                }
+            };
+
+            function updateSummaryStats() {
+                let nearCount = 0;
+                let totalTables = 0;
+                activeMenus.forEach((m) => {
+                    const diff = getDayDiffFromToday(m.date);
+                    if (diff >= 0 && diff <= 3) nearCount++;
+                    totalTables += parseInt(m.tables, 10) || 0;
+                });
+                statTotalParties.textContent = activeMenus.length;
+                statNearParties.textContent = nearCount;
+                statTotalTables.textContent = totalTables;
+            }
+
+            window.setQuickFilter = function (filterKey) {
+                currentFilter = filterKey;
+                document.querySelectorAll('.filter-pill').forEach((btn) => {
+                    const isActive = btn.dataset.filter === filterKey;
+                    btn.className = isActive
+                        ? 'filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-forest text-white border-forest shadow-sm'
+                        : 'filter-pill shrink-0 px-3.5 py-2 rounded-full text-xs font-bold transition-all cursor-pointer border bg-jadebg text-forest/85 border-forest/15 hover:border-gold';
+                });
+                renderPartiesList();
+            };
+
+            window.handleSearchChange = function () {
+                searchQuery = searchInput.value.trim().toLowerCase();
+                clearSearchBtn.classList.toggle('hidden', searchQuery === '');
+                renderPartiesList();
+            };
+
+            window.clearSearch = function () {
+                searchInput.value = '';
+                searchQuery = '';
+                clearSearchBtn.classList.add('hidden');
+                renderPartiesList();
+                searchInput.focus();
+            };
+
+            window.resetAllFilters = function () {
+                searchInput.value = '';
+                searchQuery = '';
+                clearSearchBtn.classList.add('hidden');
+                setQuickFilter('all');
+            };
+
+            function getCountdownBadgeConfig(dayDiff) {
+                if (dayDiff === 0) {
+                    return {
+                        label: 'HÔM NAY',
+                        icon: 'fa-solid fa-fire-flame-curved',
+                        badgeClass: 'bg-rose-600 text-white animate-pulse shadow-sm shadow-rose-500/40',
+                        cardBorderClass: 'border-2 border-rose-500 shadow-md shadow-rose-100',
+                        topBarClass: 'bg-rose-50/90 border-b border-rose-200',
+                    };
+                }
+                if (dayDiff === 1) {
+                    return {
+                        label: 'NGÀY MAI',
+                        icon: 'fa-solid fa-bolt',
+                        badgeClass: 'bg-orange-500 text-white shadow-sm',
+                        cardBorderClass: 'border border-orange-300 shadow-sm',
+                        topBarClass: 'bg-orange-50/75 border-b border-orange-200/80',
+                    };
+                }
+                if (dayDiff >= 2 && dayDiff <= 3) {
+                    return {
+                        label: `Còn ${dayDiff} ngày`,
+                        icon: 'fa-solid fa-clock',
+                        badgeClass: 'bg-amber-500 text-white shadow-sm',
+                        cardBorderClass: 'border border-amber-300 shadow-sm',
+                        topBarClass: 'bg-amber-50/70 border-b border-amber-200/70',
+                    };
+                }
+                if (dayDiff > 3) {
+                    return {
+                        label: `Còn ${dayDiff} ngày`,
+                        icon: 'fa-regular fa-calendar',
+                        badgeClass: 'bg-forest text-gold-bright',
+                        cardBorderClass: 'border border-forest/15 shadow-sm',
+                        topBarClass: 'bg-forest-light/70 border-b border-forest/10',
+                    };
+                }
+                return {
+                    label: `Quá hạn ${Math.abs(dayDiff)} ngày`,
+                    icon: 'fa-solid fa-clock-rotate-left',
+                    badgeClass: 'bg-slate-500 text-white',
+                    cardBorderClass: 'border border-slate-300 opacity-90',
+                    topBarClass: 'bg-slate-100 border-b border-slate-200',
+                };
+            }
+
+            function renderPartiesList() {
+                const filtered = activeMenus.filter((menu) => {
+                    const diff = getDayDiffFromToday(menu.date);
+                    if (currentFilter === 'today' && diff !== 0) return false;
+                    if (currentFilter === 'near3' && !(diff >= 0 && diff <= 3)) return false;
+                    if (currentFilter === 'week' && !isInCurrentWeek(menu.date)) return false;
+
+                    if (searchQuery) {
+                        const dishNames = resolveMenuDishes(menu.dishIds).map((d) => d.name).join(' ');
+                        const haystack = [menu.customer, menu.address, menu.type, dishNames].join(' ').toLowerCase();
+                        if (!haystack.includes(searchQuery)) return false;
+                    }
+                    return true;
+                });
+
+                partiesListEl.innerHTML = '';
+
+                if (filtered.length === 0) {
+                    emptyState.classList.remove('hidden');
+                    const hasFilter = currentFilter !== 'all' || searchQuery !== '';
+                    emptyTitle.textContent = hasFilter ? 'Không tìm thấy tiệc phù hợp' : 'Hiện chưa có lịch tiệc mới';
+                    emptySubtitle.textContent = hasFilter
+                        ? 'Thử đổi bộ lọc thời gian hoặc xóa từ khóa tìm kiếm để xem tất cả tiệc.'
+                        : 'Khi quản lý lên lịch tiệc mới, thông tin sẽ tự động hiển thị tại đây.';
+                    resetFilterBtn.classList.toggle('hidden', !hasFilter);
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+
+                filtered.forEach((menu, index) => {
+                    const dayDiff = getDayDiffFromToday(menu.date);
+                    const cfg = getCountdownBadgeConfig(dayDiff);
+                    const solarLabel = formatSolarDateWithWeekday(menu.date);
+                    const shortDate = formatShortDate(menu.date);
+                    const lunarLabel = getLunarDateString(menu.date);
+                    const timeLabel = menu.timeparty ? escapeHtml(menu.timeparty) : 'Chưa hẹn giờ';
+                    const tablesCount = parseInt(menu.tables, 10) || 0;
+                    const customerName = escapeHtml(menu.customer || 'Khách hàng');
+                    const partyType = escapeHtml(menu.type || 'Tiệc');
+                    const addressSafe = escapeHtml(String(menu.address || '').trim());
+                    const noteRaw = String(menu.note || '').trim();
+                    const resolvedDishes = resolveMenuDishes(menu.dishIds);
+
+                    const partyRefText = `${menu.type || 'Tiệc'} — ${menu.customer || 'Khách'}${shortDate ? ' (' + shortDate + ')' : ''}`;
+
+                    const dishesHtml = resolvedDishes.length > 0
+                        ? resolvedDishes.map((dish, idx) => `
+                            <li class="flex items-start gap-2.5 py-1.5 border-b border-forest/10 last:border-0">
+                                <span class="w-5 h-5 rounded-full bg-forest text-gold-bright text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                                <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${escapeHtml(dish.name)}</span>
+                            </li>
+                        `).join('')
+                        : `<li class="text-xs italic text-slate-400 py-1">Chưa cập nhật danh sách món ăn.</li>`;
+
+                    const noteHtml = noteRaw ? `
+                        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-start gap-2.5">
+                            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+                            <div class="min-w-0">
+                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Lưu ý quan trọng</p>
+                                <p class="text-xs sm:text-sm font-semibold text-amber-950 mt-0.5 leading-relaxed whitespace-pre-line">${escapeHtml(noteRaw)}</p>
+                            </div>
+                        </div>
+                    ` : '';
+
+                    const card = document.createElement('article');
+                    card.className = `party-card-anim bg-white rounded-2xl overflow-hidden ${cfg.cardBorderClass}`;
+                    card.style.animationDelay = `${Math.min(index * 30, 180)}ms`;
+
+                    card.innerHTML = `
+                        <div class="${cfg.topBarClass} px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-2 flex-wrap">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide ${cfg.badgeClass}">
+                                    <i class="${cfg.icon} text-[10px]"></i>
+                                    <span>${cfg.label}</span>
+                                </span>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/90 border border-forest/15 text-forest text-[11px] font-extrabold uppercase tracking-wide">
+                                    ${partyType}
+                                </span>
+                            </div>
+
+                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-deepwater text-white border border-gold/50 shadow-sm">
+                                <i class="fa-solid fa-utensils text-gold-bright text-xs"></i>
+                                <span class="text-sm sm:text-base font-black text-gold-bright leading-none">${tablesCount}</span>
+                                <span class="text-[11px] font-bold uppercase tracking-wide">bàn</span>
+                            </div>
+                        </div>
+
+                        <div class="p-4 space-y-3.5">
+                            <div class="flex items-start justify-between gap-2.5">
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Khách hàng</p>
+                                    <h2 class="font-serif text-lg sm:text-xl font-bold text-forest leading-snug mt-0.5 break-words">${customerName}</h2>
+                                </div>
+                                <button
+                                    type="button"
+                                    class="discuss-party-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gold-soft hover:bg-gold text-forest hover:text-forest-dark border border-gold/50 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer"
+                                >
+                                    <i class="fa-regular fa-comment-dots"></i>
+                                    <span>Trao đổi tiệc này</span>
+                                </button>
+                            </div>
+
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-calendar-day text-jade text-sm shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Dương lịch</p>
+                                        <p class="text-xs sm:text-[13px] font-bold text-forest truncate">${solarLabel}</p>
+                                    </div>
+                                </div>
+                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-moon text-gold text-sm shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Âm lịch</p>
+                                        <p class="text-xs sm:text-[13px] font-bold text-deepwater truncate">${lunarLabel}</p>
+                                    </div>
+                                </div>
+                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
+                                    <i class="fa-solid fa-clock text-sky-700 text-sm shrink-0"></i>
+                                    <div class="min-w-0">
+                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Giờ đãi tiệc</p>
+                                        <p class="text-xs sm:text-[13px] font-bold text-sky-900 truncate">${timeLabel}</p>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <div class="flex items-start gap-2.5 bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
+                                <i class="fa-solid fa-location-dot text-forest text-sm mt-0.5 shrink-0"></i>
+                                <div class="min-w-0">
+                                    <p class="text-[10px] font-bold uppercase text-slate-400">Địa chỉ tiệc</p>
+                                    <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug break-words">
+                                        ${addressSafe || '<span class="italic text-slate-400 font-normal">Chưa cập nhật địa chỉ</span>'}
+                                    </p>
+                                </div>
+                            </div>
+
+                            <div class="bg-jadebg/75 rounded-2xl p-3.5 border border-forest/15">
+                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest flex items-center gap-1.5 mb-2">
+                                    <i class="fa-solid fa-bowl-food text-gold"></i>
+                                    <span>Thực đơn món ăn (${resolvedDishes.length} món)</span>
+                                </h3>
+                                <ol class="divide-y divide-forest/10">${dishesHtml}</ol>
+                            </div>
+
+                            ${noteHtml}
+                        </div>
+                    `;
+
+                    card.querySelector('.discuss-party-btn').addEventListener('click', () => {
+                        openChatWithParty(partyRefText);
+                    });
+
+                    partiesListEl.appendChild(card);
+                });
+            }
+
+            // ==================== 10. TAB 2 - TRÒ CHUYỆN NỘI BỘ & TELEGRAM ====================
+            function updateTelegramBtnUI() {
+                if (telegramAlertEnabled) {
+                    telegramToggleLabel.textContent = 'Báo TG: BẬT';
+                    telegramToggleBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-sky-500/25 hover:bg-sky-500/40 border border-sky-300/50 text-[11px] font-bold text-white transition cursor-pointer';
+                } else {
+                    telegramToggleLabel.textContent = 'Báo TG: TẮT';
+                    telegramToggleBtn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-xl bg-white/10 hover:bg-white/20 border border-white/20 text-[11px] font-bold text-slate-300 transition cursor-pointer';
+                }
+            }
+
+            window.toggleTelegramAlert = function () {
+                telegramAlertEnabled = !telegramAlertEnabled;
+                safeSetStorage('phi_long_tg_enabled', telegramAlertEnabled);
+                updateTelegramBtnUI();
+                showToastBanner(
+                    telegramAlertEnabled ? 'Đã bật báo Telegram' : 'Đã tắt báo Telegram',
+                    telegramAlertEnabled
+                        ? 'Tin nhắn bạn gửi sẽ tự động báo về nhóm Telegram.'
+                        : 'Tin nhắn chỉ lưu trong mục Trò Chuyện, không gửi sang Telegram.'
+                );
+            };
+
+            async function sendChatToTelegram(sender, message, partyRef) {
+                if (!telegramAlertEnabled || !TELEGRAM_TOKEN || !TELEGRAM_CHAT_ID) return;
+
+                let text = `💬 <b>TIN NHẮN NỘI BỘ — PHI LONG</b>\n`;
+                text += `👤 <b>${escapeHtml(sender)}</b>\n`;
+                if (partyRef) text += `🏷 <i>${escapeHtml(partyRef)}</i>\n`;
+                text += `━━━━━━━━━━━━━━\n`;
+                text += `${escapeHtml(message)}`;
+
+                try {
+                    await fetch(`https://api.telegram.org/bot${TELEGRAM_TOKEN}/sendMessage`, {
+                        method: 'POST',
+                        headers: { 'Content-Type': 'application/json' },
+                        body: JSON.stringify({
+                            chat_id: TELEGRAM_CHAT_ID,
+                            text: text,
+                            parse_mode: 'HTML',
+                        }),
+                    });
+                } catch (e) {
+                    // Không làm gián đoạn trải nghiệm chat nếu Telegram lỗi
+                }
+            }
+
+            function updateStaffNameUI() {
+                currentStaffNameLabel.textContent = staffName || 'Đặt tên';
+            }
+
+            function checkStaffNamePrompt() {
+                if (!staffName) {
+                    staffNamePrompt.classList.remove('hidden');
+                    staffNameInput.value = '';
+                    setTimeout(() => staffNameInput.focus(), 100);
+                }
+            }
+
+            window.openNamePrompt = function () {
+                staffNamePrompt.classList.remove('hidden');
+                staffNameInput.value = staffName;
+                staffNameInput.focus();
+            };
+
+            window.saveStaffName = function (e) {
+                e.preventDefault();
+                const val = staffNameInput.value.trim();
+                if (!val) {
+                    showToastBanner('Chưa nhập tên', 'Vui lòng nhập tên hiển thị của bạn!', true);
+                    staffNameInput.focus();
+                    return;
+                }
+                staffName = val;
+                safeSetStorage('phi_long_staff_name', staffName);
+                updateStaffNameUI();
+                staffNamePrompt.classList.add('hidden');
+                renderChatMessages(false);
+                showToastBanner('Đã lưu tên', `Xin chào ${staffName}!`);
+                chatInput.focus();
+            };
+
+            function openChatWithParty(partyRefText) {
+                activePartyRef = partyRefText;
+                attachedPartyText.textContent = partyRefText;
+                attachedPartyBar.classList.remove('hidden');
+                attachedPartyBar.classList.add('flex');
+                switchMainTab('chat');
+                if (staffName) setTimeout(() => chatInput.focus(), 150);
+            }
+
+            window.clearAttachedParty = function () {
+                activePartyRef = null;
+                attachedPartyBar.classList.add('hidden');
+                attachedPartyBar.classList.remove('flex');
+            };
+
+            window.loadChatMessages = async function (isManual = false) {
+                if (isManual) {
+                    refreshBtn.disabled = true;
+                    refreshIcon.classList.add('fa-spin');
+                }
+
+                try {
+                    const data = await dbSelect('staff_chat', 'select=*&order=created_at.asc');
+                    const sorted = Array.isArray(data)
+                        ? [...data].sort((a, b) => new Date(a.created_at || 0) - new Date(b.created_at || 0)).slice(-100)
+                        : [];
+
+                    chatStatusText.textContent = usingRestFallback ? 'Trực tuyến (REST) • Tự đồng bộ' : 'Trực tuyến • Đồng bộ tự động';
+                    chatLiveDot.className = 'w-2 h-2 rounded-full bg-emerald-400 inline-block';
+
+                    const newlyReceived = [];
+                    sorted.forEach((msg) => {
+                        if (!chatMessageIds.has(String(msg.id))) {
+                            if (initialChatLoaded && String(msg.sender_name || '').trim().toLowerCase() !== staffName.toLowerCase()) {
+                                newlyReceived.push(msg);
+                            }
+                        }
+                    });
+
+                    const hadChanges =
+                        sorted.length !== chatMessages.length ||
+                        (sorted.length > 0 &&
+                            chatMessages.length > 0 &&
+                            String(sorted[sorted.length - 1].id) !== String(chatMessages[chatMessages.length - 1].id));
+
+                    chatMessages = sorted;
+                    chatMessageIds = new Set(sorted.map((m) => String(m.id)));
+
+                    if (newlyReceived.length > 0) {
+                        if (activeMainTab !== 'chat') {
+                            unreadCount += newlyReceived.length;
+                            updateUnreadBadges();
+                        }
+                        const latest = newlyReceived[newlyReceived.length - 1];
+                        triggerAppNotification(`Tin nhắn từ ${latest.sender_name}`, latest.message);
+                    }
+
+                    if (!initialChatLoaded || hadChanges || isManual) {
+                        renderChatMessages(!initialChatLoaded || newlyReceived.length > 0);
+                    }
+
+                    initialChatLoaded = true;
+
+                    if (isManual) {
+                        lastUpdatedText.textContent = getCurrentTimeLabel();
+                        showToastBanner('Đã cập nhật', 'Tin nhắn mới nhất đã được tải.');
+                    }
+                } catch (err) {
+                    console.error('Lỗi tải staff_chat:', err);
+                    chatStatusText.textContent = 'Đang thử kết nối lại...';
+                    chatLiveDot.className = 'w-2 h-2 rounded-full bg-amber-400 inline-block';
+                    if (!initialChatLoaded) {
+                        chatMessagesContainer.innerHTML = `
+                            <div class="py-10 text-center space-y-3">
+                                <p class="text-xs font-bold text-rose-600">Không tải được tin nhắn (${escapeHtml(err.message || 'Lỗi mạng')})</p>
+                                <button type="button" onclick="loadChatMessages(true)" class="px-4 py-2 rounded-xl bg-forest text-white text-xs font-bold cursor-pointer">Thử tải lại</button>
+                            </div>
+                        `;
+                    }
+                } finally {
+                    if (isManual) {
+                        refreshBtn.disabled = false;
+                        refreshIcon.classList.remove('fa-spin');
+                    }
+                }
+            };
+
+            function appendIncomingMessage(msg) {
+                if (!msg || chatMessageIds.has(String(msg.id))) return;
+                chatMessageIds.add(String(msg.id));
+                chatMessages.push(msg);
+                if (chatMessages.length > 100) chatMessages.shift();
+
+                const isFromOther = String(msg.sender_name || '').trim().toLowerCase() !== staffName.toLowerCase();
+                if (isFromOther) {
+                    if (activeMainTab !== 'chat') {
+                        unreadCount++;
+                        updateUnreadBadges();
+                    }
+                    triggerAppNotification(`Tin nhắn từ ${msg.sender_name}`, msg.message);
+                }
+                renderChatMessages(true);
+            }
+
+            function setupRealtimeAndPolling() {
+                if (_supabase) {
+                    try {
+                        _supabase
+                            .channel('phi-long-staff-realtime')
+                            .on(
+                                'postgres_changes',
+                                { event: 'INSERT', schema: 'public', table: 'staff_chat' },
+                                (payload) => { if (payload && payload.new) appendIncomingMessage(payload.new); }
+                            )
+                            .on(
+                                'postgres_changes',
+                                { event: '*', schema: 'public', table: 'menus' },
+                                () => { loadScheduleData(false, true); }
+                            )
+                            .subscribe();
+                    } catch (e) {
+                        console.warn('Realtime fallback sang polling:', e);
+                    }
+                }
+
+                // Polling dự phòng: tin nhắn mỗi 5 giây, lịch tiệc mỗi 30 giây
+                setInterval(() => loadChatMessages(false), 5000);
+                setInterval(() => loadScheduleData(false, true), 30000);
+            }
+
+            function formatChatTime(isoStr) {
+                if (!isoStr) return '';
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return '';
+                return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+            }
+
+            function formatChatDateHeader(isoStr) {
+                if (!isoStr) return '';
+                const d = new Date(isoStr);
+                if (isNaN(d.getTime())) return '';
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const msgDay = new Date(d.getFullYear(), d.getMonth(), d.getDate());
+                const diff = Math.round((today.getTime() - msgDay.getTime()) / (1000 * 60 * 60 * 24));
+                if (diff === 0) return 'Hôm nay';
+                if (diff === 1) return 'Hôm qua';
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            }
+
+            function scrollChatToBottom(smooth = true) {
+                requestAnimationFrame(() => {
+                    chatMessagesContainer.scrollTo({
+                        top: chatMessagesContainer.scrollHeight,
+                        behavior: smooth ? 'smooth' : 'auto',
+                    });
+                });
+            }
+
+            function renderChatMessages(autoScroll = true) {
+                if (chatMessages.length === 0) {
+                    chatMessagesContainer.innerHTML = `
+                        <div class="py-12 text-center space-y-2">
+                            <div class="w-12 h-12 mx-auto rounded-full bg-forest-light text-forest flex items-center justify-center">
+                                <i class="fa-regular fa-comments text-xl text-gold"></i>
+                            </div>
+                            <p class="text-sm font-bold text-forest">Chưa có tin nhắn nào</p>
+                            <p class="text-xs text-slate-500">Hãy gửi lời chào hoặc trao đổi về lịch tiệc sắp tới!</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                let html = '';
+                let lastDateLabel = '';
+
+                chatMessages.forEach((msg) => {
+                    const dateLabel = formatChatDateHeader(msg.created_at);
+                    if (dateLabel && dateLabel !== lastDateLabel) {
+                        lastDateLabel = dateLabel;
+                        html += `
+                            <div class="flex items-center justify-center my-2">
+                                <span class="px-3 py-0.5 rounded-full bg-forest/10 text-forest text-[10px] font-bold">
+                                    ${escapeHtml(dateLabel)}
+                                </span>
+                            </div>
+                        `;
+                    }
+
+                    const isMe = staffName && String(msg.sender_name || '').trim().toLowerCase() === staffName.toLowerCase();
+                    const timeStr = formatChatTime(msg.created_at);
+                    const safeSender = escapeHtml(msg.sender_name || 'Thành viên');
+                    const safeMessage = escapeHtml(msg.message || '');
+                    const partyTagHtml = msg.party_ref ? `
+                        <div class="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-gold-soft border border-gold/50 text-forest text-[10px] font-extrabold mb-1.5 max-w-full">
+                            <i class="fa-solid fa-tag text-gold text-[9px] shrink-0"></i>
+                            <span class="truncate">${escapeHtml(msg.party_ref)}</span>
+                        </div>
+                    ` : '';
+
+                    if (isMe) {
+                        html += `
+                            <div class="flex justify-end">
+                                <div class="max-w-[82%] sm:max-w-[72%] flex flex-col items-end">
+                                    <div class="bg-forest text-white rounded-2xl rounded-br-md px-3.5 py-2.5 shadow-sm">
+                                        ${partyTagHtml}
+                                        <p class="text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap">${safeMessage}</p>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1 pr-1 font-medium">${timeStr}</span>
+                                </div>
+                            </div>
+                        `;
+                    } else {
+                        const avatarColor = getAvatarColorClass(msg.sender_name);
+                        const initial = getInitialLetter(msg.sender_name);
+                        html += `
+                            <div class="flex items-end gap-2">
+                                <div class="w-8 h-8 rounded-full ${avatarColor} flex items-center justify-center text-xs font-extrabold shrink-0 shadow-sm mb-5">
+                                    ${escapeHtml(initial)}
+                                </div>
+                                <div class="max-w-[80%] sm:max-w-[70%] flex flex-col items-start">
+                                    <span class="text-[11px] font-bold text-forest/80 ml-1 mb-0.5">${safeSender}</span>
+                                    <div class="bg-white border border-forest/15 text-slate-800 rounded-2xl rounded-bl-md px-3.5 py-2.5 shadow-sm">
+                                        ${partyTagHtml}
+                                        <p class="text-xs sm:text-sm leading-relaxed break-words whitespace-pre-wrap">${safeMessage}</p>
+                                    </div>
+                                    <span class="text-[10px] text-slate-400 mt-1 pl-1 font-medium">${timeStr}</span>
+                                </div>
+                            </div>
+                        `;
+                    }
+                });
+
+                chatMessagesContainer.innerHTML = html;
+                if (autoScroll) scrollChatToBottom(true);
+            }
+
+            async function sendMessageText(text) {
+                const cleanText = String(text || '').trim();
+                if (!cleanText || isSendingChat) return;
+
+                if (!staffName) {
+                    openNamePrompt();
+                    showToastBanner('Chưa đặt tên', 'Vui lòng nhập tên của bạn trước khi gửi tin nhắn!', true);
+                    return;
+                }
+
+                isSendingChat = true;
+                chatSendBtn.disabled = true;
+                const currentPartyRef = activePartyRef;
+
+                try {
+                    const payload = {
+                        sender_name: staffName,
+                        message: cleanText,
+                        party_ref: currentPartyRef || null,
+                    };
+
+                    const inserted = await dbInsertChat(payload);
+                    chatInput.value = '';
+                    clearAttachedParty();
+
+                    if (inserted && inserted.id) {
+                        appendIncomingMessage(inserted);
+                    } else {
+                        await loadChatMessages(false);
+                    }
+
+                    sendChatToTelegram(staffName, cleanText, currentPartyRef);
+                } catch (err) {
+                    console.error('Lỗi gửi tin nhắn:', err);
+                    showToastBanner('Gửi thất bại', 'Không gửi được tin nhắn, vui lòng thử lại!', true);
+                } finally {
+                    isSendingChat = false;
+                    chatSendBtn.disabled = false;
+                }
+            }
+
+            window.handleSendMessage = function (e) {
+                e.preventDefault();
+                sendMessageText(chatInput.value);
+            };
+
+            window.sendQuickReply = function (quickText) {
+                sendMessageText(quickText);
+            };
+
+            // ==================== 11. KHỞI CHẠY ỨNG DỤNG ====================
+            window.addEventListener('DOMContentLoaded', () => {
+                injectDynamicPwaManifest();
+                initSupabaseClient();
+                updateLiveClockAndDate();
+                setInterval(updateLiveClockAndDate, 1000);
+                updateNotificationBtnUI();
+                updateTelegramBtnUI();
+                updateStaffNameUI();
+                loadScheduleData(false, false);
+                loadChatMessages(false);
+                setupRealtimeAndPolling();
+            });
+        })();
+    </script>
+</body>
+</html>
