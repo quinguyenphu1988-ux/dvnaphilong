@@ -45,6 +45,24 @@
             background-color: #FAF7F2 !important;
             color: #1C1917 !important;
             font-family: 'Be Vietnam Pro', sans-serif;
+            overflow-x: hidden;
+        }
+
+        img {
+            max-width: 100%;
+            height: auto;
+        }
+
+        header img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: contain !important;
+        }
+
+        .dish-card img {
+            width: 100% !important;
+            height: 100% !important;
+            object-fit: cover !important;
         }
 
         .tab-content { display: none; animation: fadeIn 0.25s ease-out; }
@@ -89,12 +107,11 @@
         }
 
         .glass-header {
-            background: rgba(250, 247, 242, 0.95) !important;
+            background: rgba(250, 247, 242, 0.96) !important;
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
         }
 
-        /* Hiệu ứng chữ thương hiệu nổi bật */
         .brand-title-gradient {
             background: linear-gradient(135deg, #881337 0%, #B91C1C 50%, #B45309 100%);
             -webkit-background-clip: text;
@@ -185,12 +202,12 @@
 </head>
 <body class="min-h-screen antialiased selection:bg-amber-200 selection:text-burgundy-dark">
 
-    <!-- HEADER (ĐÃ LÀM NỔI BẬT THƯƠNG HIỆU PHI LONG) -->
+    <!-- HEADER -->
     <header class="glass-header border-b-2 border-amber-600/25 sticky top-0 z-50 shadow-sm">
         <div class="max-w-7xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                <div class="w-13 h-13 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-50 to-white p-1.5 shadow-md shadow-amber-900/10 border-2 border-amber-400/70 flex items-center justify-center shrink-0">
-                    <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo DVNA Phi Long" class="w-full h-full object-contain rounded-xl">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-50 to-white p-1 shadow-md shadow-amber-900/10 border-2 border-amber-400/70 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo DVNA Phi Long" class="w-full h-full max-w-full max-h-full object-contain rounded-xl">
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5 mb-0.5">
@@ -252,8 +269,6 @@
 
         <!-- TAB 1: CHỌN MÓN -->
         <div id="tab-dishes" class="tab-content active space-y-4">
-
-            <!-- TÌM KIẾM + DANH MỤC MÓN ĂN -->
             <div class="bg-white rounded-3xl p-4 sm:p-5 border border-amber-900/10 shadow-sm space-y-3.5">
                 <div class="relative w-full">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
@@ -274,7 +289,6 @@
                 </div>
             </div>
 
-            <!-- Banner Gợi ý nhanh trên mobile -->
             <div onclick="openSuggestModal()" class="md:hidden bg-gradient-to-r from-burgundy via-rose-800 to-amber-700 rounded-2xl p-3.5 text-white flex items-center justify-between gap-3 shadow-md cursor-pointer active:scale-[0.99] transition-transform">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
@@ -288,7 +302,6 @@
                 <i class="fa-solid fa-chevron-right text-amber-200 text-sm pr-1"></i>
             </div>
 
-            <!-- Lưới món ăn -->
             <div id="dishes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 <div class="col-span-full py-16 text-center text-stone-400">
                     <i class="fa-solid fa-spinner fa-spin text-2xl text-amber-600 mb-3"></i>
@@ -322,7 +335,7 @@
             </div>
         </div>
 
-        <!-- TAB 3: TRANG TRÍ (CỔNG RẠP, GIA TIÊN, PHÔNG CHỤP HÌNH) -->
+        <!-- TAB 3: TRANG TRÍ -->
         <div id="tab-decor" class="tab-content space-y-5">
             <div class="bg-white p-4 sm:p-6 rounded-3xl border border-amber-900/10 shadow-sm space-y-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-stone-100 pb-4">
@@ -336,16 +349,13 @@
                     </a>
                 </div>
 
-                <!-- Bộ lọc phân loại mẫu trang trí (tự động cập nhật từ danh mục trên Supabase) -->
                 <div id="decor-category-filters" class="flex flex-wrap gap-2"></div>
-
-                <!-- Lưới hình ảnh mẫu trang trí -->
                 <div id="decor-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5 pt-1"></div>
             </div>
         </div>
     </main>
 
-    <!-- THANH GIỎ HÀNG NỔI (FLOATING SUMMARY BAR) -->
+    <!-- THANH GIỎ HÀNG NỔI -->
     <div id="floating-cart-bar" class="fixed bottom-[74px] md:bottom-6 left-1/2 -translate-x-1/2 z-[99980] w-[calc(100%-24px)] max-w-md transition-all duration-300 hidden">
         <div onclick="openCartModal()" class="bg-gradient-to-r from-burgundy-dark via-burgundy to-rose-800 text-white rounded-2xl px-4 py-3 shadow-2xl shadow-burgundy/30 border border-amber-400/40 flex items-center justify-between gap-3 cursor-pointer hover:brightness-110 active:scale-[0.98] transition-all">
             <div class="flex items-center gap-3">
@@ -370,7 +380,7 @@
         <p>© 2026 <b class="text-amber-400">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: <a href="tel:0909050617" class="hover:text-amber-400">0909.05.06.17</a> - <a href="tel:0348626367" class="hover:text-amber-400">0348.62.63.67</a> - <a href="tel:0348425315" class="hover:text-amber-400">0348.425.315</a></p>
     </footer>
 
-    <!-- MODAL 1: XEM CHI TIẾT & PHÓNG TO MÓN ĂN / MẪU TRANG TRÍ -->
+    <!-- MODAL 1: XEM CHI TIẾT & PHÓNG TO -->
     <div id="image-modal" class="custom-modal" onclick="if(event.target === this) closeModal('image-modal')">
         <div class="modal-panel bg-white rounded-3xl w-full max-w-lg overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
             <button type="button" onclick="closeModal('image-modal')" class="absolute top-3.5 right-3.5 z-20 w-9 h-9 rounded-full bg-black/50 text-white hover:bg-black/80 flex items-center justify-center cursor-pointer transition-colors">
@@ -565,7 +575,7 @@
         </button>
     </div>
 
-    <!-- MOBILE BOTTOM NAV (ĐÃ THÊM THẺ TRANG TRÍ) -->
+    <!-- MOBILE BOTTOM NAV -->
     <div id="mobile-bottom-nav">
         <button type="button" id="mnav-tab-dishes" class="active-nav" onclick="switchTab('tab-dishes')">
             <i class="fa-solid fa-utensils"></i><span>Chọn Món</span>
@@ -582,7 +592,6 @@
     </div>
 
     <script>
-        // --- CẤU HÌNH SUPABASE & TELEGRAM ---
         const SUPABASE_URL = "https://bspmwdqsylxksentufch.supabase.co";
         const SUPABASE_KEY = "sb_publishable_WP5SkUmNvNV-5Wnu7c8N4A_LSUOU0hZ";
         const _supabase = supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -607,12 +616,10 @@
         let globalFixedCostPerTable = 0;
         let globalFixedCostsList = [];
 
-        // --- TIỆN ÍCH CHUNG ---
         function normalizeCategoryText(str) {
             return String(str || "").toLowerCase().replace(/\s+/g, ' ').trim();
         }
 
-        // Nhận diện mục thuộc thẻ Trang Trí (cổng rạp, gia tiên, phông chụp hình...)
         function isDecorItem(item) {
             if (!item) return false;
             const cat = normalizeCategoryText(item.category);
@@ -752,7 +759,6 @@
                     return dish;
                 });
 
-                // Tách riêng mục Trang Trí và danh sách Món Ăn
                 decorItemsList = allItems.filter(item => isDecorItem(item));
                 dishesList = allItems.filter(item => !isDecorItem(item));
 
@@ -787,7 +793,6 @@
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
 
-        // --- HIỂN THỊ THƯ VIỆN TRANG TRÍ (CHỈ XEM HÌNH THAM KHẢO) ---
         function renderDecorGallery() {
             const filterContainer = document.getElementById("decor-category-filters");
             const container = document.getElementById("decor-container");
@@ -993,7 +998,6 @@
             return { starters, hotpots, rices, desserts, mains };
         }
 
-        // --- THỰC ĐƠN CƯỚI MẪU ---
         function generateSampleMenus() {
             if (!dishesList || dishesList.length === 0) return;
 
@@ -1151,7 +1155,6 @@
             openCartModal();
         }
 
-        // --- AI GỢI Ý MÓN THEO GIÁ TIỀN & GIÁ MÓN ---
         function openSuggestModal() {
             document.getElementById('suggest-modal').classList.add('show');
         }
@@ -1439,7 +1442,6 @@
             openCartModal();
         }
 
-        // --- QUẢN LÝ GIỎ HÀNG ---
         function toggleCart(dishId) {
             const dish = dishesList.find(d => d.id === dishId);
             if (!dish || isMonPhuDoNguoi(dish)) return;
@@ -1670,7 +1672,6 @@
             document.getElementById('cust-address').value = '';
         }
 
-        // --- TELEGRAM & XUẤT ẢNH ---
         async function sendTelegramNotification(name, phone, address, menuList, totalPrice) {
             if (!TELEGRAM_BOT_TOKEN) return;
 
@@ -1771,7 +1772,6 @@
             downloadMenuImageOnly('Menu-Mau');
         }
 
-        // --- HIỂN THỊ DANH SÁCH MÓN ĂN ---
         function renderDishes(listToRender = dishesList) {
             const container = document.getElementById("dishes-container");
             const filterContainer = document.getElementById("dish-category-filters");
