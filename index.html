@@ -4,14 +4,14 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <meta name="color-scheme" content="light">
-    
+
     <title>Dịch Vụ Nấu Ăn Phi Long - Báo Giá & Thực Đơn</title>
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    
+
     <script>
         tailwind.config = {
             theme: {
@@ -21,16 +21,14 @@
                         serif: ['"Playfair Display"', 'serif'],
                     },
                     colors: {
-                        ivory: '#FAF7F2',
-                        burgundy: {
-                            DEFAULT: '#881337',
-                            dark: '#4C0519',
-                            light: '#FFF1F2'
-                        },
-                        gold: {
-                            DEFAULT: '#B45309',
-                            light: '#D97706',
-                            soft: '#FEF3C7'
+                        moc: {
+                            bg: '#EEF5F0',
+                            card: '#FFFFFF',
+                            primary: '#166534',
+                            dark: '#052E16',
+                            accent: '#0D9488',
+                            gold: '#CA8A04',
+                            soft: '#DCFCE7'
                         }
                     }
                 }
@@ -40,10 +38,10 @@
 
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:ital,wght@0,400;0,500;0,600;0,700;0,800;1,400&family=Playfair+Display:ital,wght@0,600;0,700;0,800;1,600&display=swap');
-        
+
         body {
-            background-color: #FAF7F2 !important;
-            color: #1C1917 !important;
+            background-color: #EEF5F0;
+            color: #14261C;
             font-family: 'Be Vietnam Pro', sans-serif;
             overflow-x: hidden;
         }
@@ -75,7 +73,7 @@
 
         ::-webkit-scrollbar { width: 5px; height: 5px; }
         ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: #D6CFC7; border-radius: 99px; }
+        ::-webkit-scrollbar-thumb { background: #A7C4B5; border-radius: 99px; }
 
         .no-scrollbar::-webkit-scrollbar { display: none; }
         .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
@@ -86,7 +84,7 @@
         @media (min-width: 768px) {
             .category-scroll {
                 scrollbar-width: thin;
-                scrollbar-color: #B45309 #F3ECE2;
+                scrollbar-color: #0D9488 #DCECE3;
                 -ms-overflow-style: auto;
             }
             .category-scroll::-webkit-scrollbar {
@@ -94,29 +92,29 @@
                 height: 7px;
             }
             .category-scroll::-webkit-scrollbar-track {
-                background: #F3ECE2;
+                background: #DCECE3;
                 border-radius: 99px;
             }
             .category-scroll::-webkit-scrollbar-thumb {
-                background: #B45309;
+                background: #0D9488;
                 border-radius: 99px;
             }
             .category-scroll::-webkit-scrollbar-thumb:hover {
-                background: #881337;
+                background: #166534;
             }
         }
 
         .glass-header {
-            background: rgba(250, 247, 242, 0.96) !important;
+            background: rgba(238, 245, 240, 0.95);
             backdrop-filter: blur(16px);
             -webkit-backdrop-filter: blur(16px);
         }
 
-        .brand-title-gradient {
-            background: linear-gradient(135deg, #881337 0%, #B91C1C 50%, #B45309 100%);
+        .brand-moc-title {
+            background: linear-gradient(120deg, #052E16 0%, #15803D 55%, #0F766E 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
-            filter: drop-shadow(0 1px 1px rgba(136, 19, 55, 0.14));
+            text-shadow: 0 1px 0 rgba(255, 255, 255, 0.7);
         }
 
         input, select, button { -webkit-tap-highlight-color: transparent; outline: none; }
@@ -125,22 +123,22 @@
             background: #FFFFFF;
             border-radius: 22px;
             overflow: hidden;
-            box-shadow: 0 4px 20px rgba(28, 25, 23, 0.04);
-            border: 1px solid rgba(180, 83, 9, 0.1);
+            box-shadow: 0 4px 20px rgba(20, 83, 45, 0.06);
+            border: 1px solid rgba(22, 101, 52, 0.14);
             transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s ease, border-color 0.28s ease;
         }
         .dish-card:hover {
             transform: translateY(-4px);
-            box-shadow: 0 14px 30px rgba(136, 19, 55, 0.08);
+            box-shadow: 0 14px 30px rgba(13, 148, 136, 0.12);
         }
         .dish-card.selected-card {
-            border: 2px solid #D97706;
-            box-shadow: 0 10px 26px rgba(217, 119, 6, 0.16);
+            border: 2px solid #0D9488;
+            box-shadow: 0 10px 26px rgba(13, 148, 136, 0.18);
         }
 
         .custom-modal {
             display: none; position: fixed; inset: 0; z-index: 999999;
-            background: rgba(28, 25, 23, 0.78);
+            background: rgba(5, 46, 22, 0.72);
             backdrop-filter: blur(8px);
             -webkit-backdrop-filter: blur(8px);
             justify-content: center; align-items: center; padding: 1rem;
@@ -156,9 +154,9 @@
         }
 
         #menu-print-area {
-            background: radial-gradient(circle at top right, #FFFBEB 0%, #FFFFFF 55%, #FFF7ED 100%);
-            border: 6px solid #B45309;
-            outline: 1.5px solid #D97706;
+            background: radial-gradient(circle at top right, #F0FDF4 0%, #FFFFFF 55%, #ECFDF5 100%);
+            border: 6px solid #15803D;
+            outline: 1.5px solid #0D9488;
             outline-offset: -11px;
             position: relative;
         }
@@ -169,26 +167,26 @@
             position: fixed; bottom: 0; left: 0; right: 0;
             background: rgba(255, 255, 255, 0.97);
             backdrop-filter: blur(14px);
-            border-top: 1px solid rgba(180, 83, 9, 0.16);
+            border-top: 1px solid rgba(22, 101, 52, 0.16);
             display: flex; justify-content: space-around; align-items: center;
             padding: 9px 4px calc(9px + env(safe-area-inset-bottom)) 4px;
             z-index: 99990;
-            box-shadow: 0 -6px 24px rgba(28, 25, 23, 0.07);
+            box-shadow: 0 -6px 24px rgba(20, 83, 45, 0.08);
         }
         #mobile-bottom-nav button {
             display: flex; flex-direction: column; align-items: center; justify-content: center;
-            gap: 4px; font-size: 10.5px; font-weight: 700; color: #78716C;
+            gap: 4px; font-size: 10.5px; font-weight: 700; color: #52665A;
             background: transparent; border: none; flex: 1; padding: 4px 2px;
             transition: all 0.2s ease; border-radius: 14px;
             white-space: nowrap;
         }
         #mobile-bottom-nav button.active-nav {
-            color: #881337;
-            background: rgba(254, 243, 199, 0.45);
+            color: #166534;
+            background: rgba(220, 252, 231, 0.75);
         }
         #mobile-bottom-nav button.active-nav i {
             transform: translateY(-2px) scale(1.12);
-            color: #D97706;
+            color: #0D9488;
         }
         #mobile-bottom-nav button i { font-size: 18px; transition: transform 0.2s ease; }
 
@@ -200,29 +198,29 @@
         }
     </style>
 </head>
-<body class="min-h-screen antialiased selection:bg-amber-200 selection:text-burgundy-dark">
+<body class="min-h-screen antialiased selection:bg-emerald-200 selection:text-moc-dark">
 
     <!-- HEADER -->
-    <header class="glass-header border-b-2 border-amber-600/25 sticky top-0 z-50 shadow-sm">
+    <header class="glass-header border-b-2 border-emerald-700/20 sticky top-0 z-50 shadow-sm">
         <div class="max-w-7xl mx-auto px-3.5 sm:px-4 py-3 flex items-center justify-between gap-3">
             <div class="flex items-center gap-3 sm:gap-3.5 min-w-0">
-                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-gradient-to-br from-amber-50 to-white p-1 shadow-md shadow-amber-900/10 border-2 border-amber-400/70 flex items-center justify-center shrink-0 overflow-hidden">
-                    <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo DVNA Phi Long" class="w-full h-full max-w-full max-h-full object-contain rounded-xl">
+                <div class="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white p-1 shadow-md shadow-emerald-900/10 border-2 border-emerald-600/40 flex items-center justify-center shrink-0 overflow-hidden">
+                    <img src="https://i.postimg.cc/CLt4khwr/logo.png" alt="Logo Dịch Vụ Nấu Ăn Phi Long" class="w-full h-full max-w-full max-h-full object-contain rounded-xl">
                 </div>
                 <div class="min-w-0">
                     <div class="flex items-center gap-1.5 mb-0.5">
-                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-amber-600"></span>
-                        <span class="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.18em] text-amber-800">Tiệc Ngon • Trọn Niềm Vui</span>
+                        <span class="inline-block w-1.5 h-1.5 rounded-full bg-teal-600"></span>
+                        <span class="text-[9.5px] sm:text-[10px] font-extrabold uppercase tracking-[0.18em] text-teal-800">Tiệc Ngon • Trọn Niềm Vui</span>
                     </div>
-                    <h1 class="font-elegant brand-title-gradient text-[20px] sm:text-[27px] font-black uppercase tracking-tight leading-none py-0.5">
+                    <h1 class="font-elegant brand-moc-title text-[20px] sm:text-[27px] font-black uppercase tracking-tight leading-none py-0.5">
                         Dịch Vụ Nấu Ăn Phi Long
                     </h1>
                     <div class="text-[11px] font-bold text-stone-700 flex flex-wrap items-center gap-x-1.5 gap-y-1 mt-1.5">
-                        <span class="inline-flex items-center gap-1 bg-amber-100/80 text-burgundy px-2 py-0.5 rounded-md border border-amber-300/70 text-[10.5px] font-extrabold">
-                            <i class="fa-solid fa-phone-volume text-amber-700 text-[10px]"></i>
+                        <span class="inline-flex items-center gap-1 bg-emerald-100/90 text-moc-primary px-2 py-0.5 rounded-md border border-emerald-300/80 text-[10.5px] font-extrabold">
+                            <i class="fa-solid fa-phone-volume text-teal-700 text-[10px]"></i>
                             <a href="tel:0909050617" class="hover:underline">0909.05.06.17</a>
                         </span>
-                        <span class="inline-flex items-center gap-1 bg-ivory text-stone-800 px-2 py-0.5 rounded-md border border-amber-900/15 text-[10.5px] font-extrabold">
+                        <span class="inline-flex items-center gap-1 bg-white text-stone-800 px-2 py-0.5 rounded-md border border-emerald-900/15 text-[10.5px] font-extrabold">
                             <a href="tel:0348626367" class="hover:underline">0348.62.63.67</a>
                             <span class="opacity-40">-</span>
                             <a href="tel:0348425315" class="hover:underline">0348.425.315</a>
@@ -232,33 +230,33 @@
             </div>
 
             <div class="flex items-center gap-2.5 shrink-0">
-                <button type="button" onclick="openSuggestModal()" class="hidden md:flex bg-gradient-to-r from-burgundy to-rose-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-rose-900/15 items-center gap-2 hover:brightness-110 active:scale-95 transition-all cursor-pointer text-xs uppercase tracking-wider">
+                <button type="button" onclick="openSuggestModal()" class="hidden md:flex bg-gradient-to-r from-moc-primary to-teal-700 text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-emerald-900/15 items-center gap-2 hover:brightness-110 active:scale-95 transition-all cursor-pointer text-xs uppercase tracking-wider">
                     <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i> Gợi Ý Món Độc Đáo
                 </button>
-                <button type="button" onclick="openCartModal()" class="hidden md:flex bg-amber-600 text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-amber-700/20 items-center gap-2 hover:bg-amber-700 active:scale-95 transition-all cursor-pointer text-xs">
+                <button type="button" onclick="openCartModal()" class="hidden md:flex bg-teal-600 text-white font-bold px-4 py-2.5 rounded-xl shadow-md shadow-teal-700/20 items-center gap-2 hover:bg-teal-700 active:scale-95 transition-all cursor-pointer text-xs">
                     <i class="fa-solid fa-clipboard-list"></i>
                     <span>Thực Đơn</span>
-                    <span id="desktop-cart-badge" class="bg-white text-amber-700 font-black px-2 py-0.5 rounded-full text-[11px]">0</span>
+                    <span id="desktop-cart-badge" class="bg-white text-moc-primary font-black px-2 py-0.5 rounded-full text-[11px]">0</span>
                 </button>
             </div>
         </div>
     </header>
 
     <!-- DESKTOP NAV -->
-    <nav id="desktop-top-nav" class="bg-white/90 backdrop-blur-md border-b border-amber-900/10 sticky top-[78px] sm:top-[84px] z-40">
+    <nav id="desktop-top-nav" class="bg-white/90 backdrop-blur-md border-b border-emerald-900/10 sticky top-[78px] sm:top-[84px] z-40">
         <div class="max-w-7xl mx-auto px-4 flex items-center justify-between">
             <div class="flex gap-1">
-                <button type="button" onclick="switchTab('tab-dishes')" id="btn-tab-dishes" class="tab-btn active px-5 py-3.5 font-bold text-sm border-b-2 border-burgundy text-burgundy flex items-center gap-2 transition-all cursor-pointer">
+                <button type="button" onclick="switchTab('tab-dishes')" id="btn-tab-dishes" class="tab-btn active px-5 py-3.5 font-bold text-sm border-b-2 border-moc-primary text-moc-primary flex items-center gap-2 transition-all cursor-pointer">
                     <i class="fa-solid fa-utensils"></i> Khám Phá & Chọn Món
                 </button>
-                <button type="button" onclick="switchTab('tab-sample-menus')" id="btn-tab-sample-menus" class="tab-btn px-5 py-3.5 font-semibold text-sm border-b-2 border-transparent text-stone-500 hover:text-burgundy flex items-center gap-2 transition-all cursor-pointer">
+                <button type="button" onclick="switchTab('tab-sample-menus')" id="btn-tab-sample-menus" class="tab-btn px-5 py-3.5 font-semibold text-sm border-b-2 border-transparent text-stone-500 hover:text-moc-primary flex items-center gap-2 transition-all cursor-pointer">
                     <i class="fa-solid fa-crown"></i> 20 Thực Đơn Cưới Mẫu
                 </button>
-                <button type="button" onclick="switchTab('tab-decor')" id="btn-tab-decor" class="tab-btn px-5 py-3.5 font-semibold text-sm border-b-2 border-transparent text-stone-500 hover:text-burgundy flex items-center gap-2 transition-all cursor-pointer">
+                <button type="button" onclick="switchTab('tab-decor')" id="btn-tab-decor" class="tab-btn px-5 py-3.5 font-semibold text-sm border-b-2 border-transparent text-stone-500 hover:text-moc-primary flex items-center gap-2 transition-all cursor-pointer">
                     <i class="fa-solid fa-archway"></i> Trang Trí Cổng Rạp & Gia Tiên
                 </button>
             </div>
-            <span class="text-xs text-stone-500 font-medium hidden lg:inline-flex items-center gap-1.5">
+            <span class="text-xs text-stone-600 font-medium hidden lg:inline-flex items-center gap-1.5">
                 <i class="fa-solid fa-circle-check text-emerald-600"></i> Trọn gói rạp, bàn ghế, chén đũa, nước ngọt & phục vụ
             </span>
         </div>
@@ -269,82 +267,82 @@
 
         <!-- TAB 1: CHỌN MÓN -->
         <div id="tab-dishes" class="tab-content active space-y-4">
-            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-amber-900/10 shadow-sm space-y-3.5">
+            <div class="bg-white rounded-3xl p-4 sm:p-5 border border-emerald-900/12 shadow-sm space-y-3.5">
                 <div class="relative w-full">
                     <i class="fa-solid fa-magnifying-glass absolute left-3.5 top-1/2 -translate-y-1/2 text-stone-400 text-xs"></i>
-                    <input type="text" id="dish-search-input" oninput="handleSearchDishes()" placeholder="Tìm nhanh món: tôm, bò, lẩu, đồ nguội..." class="w-full bg-ivory border border-amber-900/15 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-medium text-stone-800 placeholder:text-stone-400 focus:border-amber-600 focus:bg-white transition-all">
-                    <button type="button" id="clear-search-btn" onclick="clearSearchDishes()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-burgundy cursor-pointer">
+                    <input type="text" id="dish-search-input" oninput="handleSearchDishes()" placeholder="Tìm nhanh món: tôm, bò, lẩu, đồ nguội..." class="w-full bg-moc-bg/70 border border-emerald-900/15 rounded-2xl pl-9 pr-9 py-2.5 text-xs font-medium text-stone-800 placeholder:text-stone-400 focus:border-teal-600 focus:bg-white transition-all">
+                    <button type="button" id="clear-search-btn" onclick="clearSearchDishes()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-stone-400 hover:text-moc-primary cursor-pointer">
                         <i class="fa-solid fa-circle-xmark text-sm"></i>
                     </button>
                 </div>
 
                 <div class="relative flex items-center gap-1.5">
-                    <button type="button" onclick="scrollCategoryMenu(-260)" aria-label="Cuộn trái" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-ivory border border-amber-900/15 text-burgundy hover:bg-burgundy hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                    <button type="button" onclick="scrollCategoryMenu(-260)" aria-label="Cuộn trái" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-moc-bg border border-emerald-900/15 text-moc-primary hover:bg-moc-primary hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
                         <i class="fa-solid fa-chevron-left text-xs"></i>
                     </button>
                     <div id="dish-category-filters" class="category-scroll flex overflow-x-auto gap-2 pb-1 md:pb-2 snap-x flex-1"></div>
-                    <button type="button" onclick="scrollCategoryMenu(260)" aria-label="Cuộn phải" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-ivory border border-amber-900/15 text-burgundy hover:bg-burgundy hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
+                    <button type="button" onclick="scrollCategoryMenu(260)" aria-label="Cuộn phải" class="hidden md:flex w-8 h-8 mb-2 rounded-xl bg-moc-bg border border-emerald-900/15 text-moc-primary hover:bg-moc-primary hover:text-white items-center justify-center shrink-0 cursor-pointer transition-colors shadow-sm">
                         <i class="fa-solid fa-chevron-right text-xs"></i>
                     </button>
                 </div>
             </div>
 
-            <div onclick="openSuggestModal()" class="md:hidden bg-gradient-to-r from-burgundy via-rose-800 to-amber-700 rounded-2xl p-3.5 text-white flex items-center justify-between gap-3 shadow-md cursor-pointer active:scale-[0.99] transition-transform">
+            <div onclick="openSuggestModal()" class="md:hidden bg-gradient-to-r from-moc-primary via-emerald-700 to-teal-700 rounded-2xl p-3.5 text-white flex items-center justify-between gap-3 shadow-md cursor-pointer active:scale-[0.99] transition-transform">
                 <div class="flex items-center gap-3">
                     <div class="w-10 h-10 rounded-xl bg-white/15 backdrop-blur-sm flex items-center justify-center shrink-0">
                         <i class="fa-solid fa-wand-magic-sparkles text-amber-300 text-lg"></i>
                     </div>
                     <div>
                         <p class="text-xs font-extrabold uppercase tracking-wide">Chưa biết chọn món gì?</p>
-                        <p class="text-[11px] text-amber-100/90">Nhập ngân sách — AI tự lên mâm tiệc chuẩn vị</p>
+                        <p class="text-[11px] text-emerald-100/95">Nhập ngân sách — AI tự lên mâm tiệc chuẩn vị</p>
                     </div>
                 </div>
-                <i class="fa-solid fa-chevron-right text-amber-200 text-sm pr-1"></i>
+                <i class="fa-solid fa-chevron-right text-emerald-200 text-sm pr-1"></i>
             </div>
 
             <div id="dishes-container" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4 sm:gap-5">
                 <div class="col-span-full py-16 text-center text-stone-400">
-                    <i class="fa-solid fa-spinner fa-spin text-2xl text-amber-600 mb-3"></i>
-                    <p class="text-xs font-semibold">Đang tải thực đơn Phi Long...</p>
+                    <i class="fa-solid fa-spinner fa-spin text-2xl text-teal-600 mb-3"></i>
+                    <p class="text-xs font-semibold">Đang tải thực đơn Dịch Vụ Nấu Ăn Phi Long...</p>
                 </div>
             </div>
         </div>
 
         <!-- TAB 2: THỰC ĐƠN CƯỚI MẪU -->
         <div id="tab-sample-menus" class="tab-content space-y-5">
-            <div class="bg-white p-4 sm:p-6 rounded-3xl border border-amber-900/10 shadow-sm space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-3xl border border-emerald-900/12 shadow-sm space-y-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-stone-100 pb-4">
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Gợi ý trọn gói</span>
-                        <h2 class="font-elegant text-xl sm:text-2xl font-bold text-burgundy mt-1.5">Bộ Sưu Tập 20 Thực Đơn Cưới Mẫu</h2>
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-teal-800 bg-emerald-50 px-2.5 py-1 rounded-full">Gợi ý trọn gói</span>
+                        <h2 class="font-elegant text-xl sm:text-2xl font-bold text-moc-primary mt-1.5">Bộ Sưu Tập 20 Thực Đơn Cưới Mẫu</h2>
                         <p class="text-xs text-stone-500 mt-0.5">Phối món hài hòa không trùng nguyên liệu, đã bao gồm đầy đủ chi phí bàn tiệc.</p>
                     </div>
-                    <button type="button" onclick="generateSampleMenus()" class="w-full md:w-auto bg-amber-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-amber-700 shadow-sm transition-all shrink-0 flex items-center justify-center gap-2 cursor-pointer active:scale-95">
+                    <button type="button" onclick="generateSampleMenus()" class="w-full md:w-auto bg-teal-600 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:bg-teal-700 shadow-sm transition-all shrink-0 flex items-center justify-center gap-2 cursor-pointer active:scale-95">
                         <i class="fa-solid fa-shuffle"></i> Phối 20 Mẫu Mới
                     </button>
                 </div>
 
                 <div id="sample-tier-filters" class="flex flex-wrap gap-2">
-                    <button type="button" onclick="filterSampleTier('Tất cả')" data-tier="Tất cả" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-burgundy text-white cursor-pointer transition-all">Tất cả (20)</button>
-                    <button type="button" onclick="filterSampleTier('Thực Đơn Tiêu Chuẩn')" data-tier="Thực Đơn Tiêu Chuẩn" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-amber-50 cursor-pointer transition-all">Tiêu Chuẩn</button>
-                    <button type="button" onclick="filterSampleTier('Thực Đơn Cao Cấp')" data-tier="Thực Đơn Cao Cấp" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-amber-50 cursor-pointer transition-all">Cao Cấp</button>
-                    <button type="button" onclick="filterSampleTier('Thực Đơn VIP')" data-tier="Thực Đơn VIP" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-amber-50 cursor-pointer transition-all">VIP Đẳng Cấp</button>
+                    <button type="button" onclick="filterSampleTier('Tất cả')" data-tier="Tất cả" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-moc-primary text-white cursor-pointer transition-all">Tất cả (20)</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn Tiêu Chuẩn')" data-tier="Thực Đơn Tiêu Chuẩn" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-emerald-50 cursor-pointer transition-all">Tiêu Chuẩn</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn Cao Cấp')" data-tier="Thực Đơn Cao Cấp" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-emerald-50 cursor-pointer transition-all">Cao Cấp</button>
+                    <button type="button" onclick="filterSampleTier('Thực Đơn VIP')" data-tier="Thực Đơn VIP" class="tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold bg-stone-100 text-stone-600 hover:bg-emerald-50 cursor-pointer transition-all">VIP Đẳng Cấp</button>
                 </div>
 
                 <div id="sample-menus-container" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5 pt-1"></div>
             </div>
         </div>
 
-        <!-- TAB 3: TRANG TRÍ -->
+        <!-- TAB 3: TRANG TRÍ (CỔNG RẠP, GIA TIÊN, PHÔNG CHỤP HÌNH) -->
         <div id="tab-decor" class="tab-content space-y-5">
-            <div class="bg-white p-4 sm:p-6 rounded-3xl border border-amber-900/10 shadow-sm space-y-4">
+            <div class="bg-white p-4 sm:p-6 rounded-3xl border border-emerald-900/12 shadow-sm space-y-4">
                 <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 border-b border-stone-100 pb-4">
                     <div>
-                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Thư viện mẫu tham khảo</span>
-                        <h2 class="font-elegant text-xl sm:text-2xl font-bold text-burgundy mt-1.5">Mẫu Trang Trí Cổng Rạp • Gia Tiên • Phông Chụp Hình</h2>
-                        <p class="text-xs text-stone-500 mt-0.5">Hình ảnh thực tế do Dịch Vụ Nấu Ăn Phi Long thực hiện — bấm vào ảnh để phóng to xem chi tiết.</p>
+                        <span class="text-[10px] font-extrabold uppercase tracking-widest text-teal-800 bg-emerald-50 px-2.5 py-1 rounded-full">Thư viện mẫu tham khảo</span>
+                        <h2 class="font-elegant text-xl sm:text-2xl font-bold text-moc-primary mt-1.5">Mẫu Trang Trí Cổng Rạp • Gia Tiên • Phông Chụp Hình</h2>
+                        <p class="text-xs text-stone-500 mt-0.5">Hình ảnh mẫu do Dịch Vụ Nấu Ăn Phi Long thực hiện — bấm vào ảnh để phóng to xem chi tiết.</p>
                     </div>
-                    <a href="tel:0909050617" class="w-full md:w-auto bg-gradient-to-r from-burgundy to-rose-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:brightness-110 shadow-sm transition-all shrink-0 flex items-center justify-center gap-2">
+                    <a href="tel:0909050617" class="w-full md:w-auto bg-gradient-to-r from-moc-primary to-teal-700 text-white px-5 py-2.5 rounded-xl text-xs font-bold hover:brightness-110 shadow-sm transition-all shrink-0 flex items-center justify-center gap-2">
                         <i class="fa-solid fa-phone-volume text-amber-300"></i> Tư Vấn Mẫu Trang Trí
                     </a>
                 </div>
@@ -357,14 +355,14 @@
 
     <!-- THANH GIỎ HÀNG NỔI -->
     <div id="floating-cart-bar" class="fixed bottom-[74px] md:bottom-6 left-1/2 -translate-x-1/2 z-[99980] w-[calc(100%-24px)] max-w-md transition-all duration-300 hidden">
-        <div onclick="openCartModal()" class="bg-gradient-to-r from-burgundy-dark via-burgundy to-rose-800 text-white rounded-2xl px-4 py-3 shadow-2xl shadow-burgundy/30 border border-amber-400/40 flex items-center justify-between gap-3 cursor-pointer hover:brightness-110 active:scale-[0.98] transition-all">
+        <div onclick="openCartModal()" class="bg-gradient-to-r from-moc-dark via-moc-primary to-teal-700 text-white rounded-2xl px-4 py-3 shadow-2xl shadow-emerald-950/30 border border-emerald-300/40 flex items-center justify-between gap-3 cursor-pointer hover:brightness-110 active:scale-[0.98] transition-all">
             <div class="flex items-center gap-3">
-                <div class="relative w-10 h-10 rounded-xl bg-amber-500 text-white flex items-center justify-center shrink-0 shadow-inner">
+                <div class="relative w-10 h-10 rounded-xl bg-teal-500 text-white flex items-center justify-center shrink-0 shadow-inner">
                     <i class="fa-solid fa-clipboard-list text-lg"></i>
-                    <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-white text-burgundy text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full shadow">0</span>
+                    <span id="cart-badge" class="absolute -top-1.5 -right-1.5 bg-white text-moc-primary text-[10px] font-black w-5 h-5 flex items-center justify-center rounded-full shadow">0</span>
                 </div>
                 <div>
-                    <p class="text-[10px] text-amber-200 font-bold uppercase tracking-wider">Tạm tính / Bàn trọn gói</p>
+                    <p class="text-[10px] text-emerald-200 font-bold uppercase tracking-wider">Tạm tính / Bàn trọn gói</p>
                     <p id="floating-cart-price" class="text-base font-black text-white leading-tight">0 đ</p>
                 </div>
             </div>
@@ -376,8 +374,8 @@
     </div>
 
     <!-- FOOTER DESKTOP -->
-    <footer class="bg-stone-900 text-stone-400 text-center py-4 text-[11px] mt-16 border-t border-amber-900/20">
-        <p>© 2026 <b class="text-amber-400">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: <a href="tel:0909050617" class="hover:text-amber-400">0909.05.06.17</a> - <a href="tel:0348626367" class="hover:text-amber-400">0348.62.63.67</a> - <a href="tel:0348425315" class="hover:text-amber-400">0348.425.315</a></p>
+    <footer class="bg-moc-dark text-emerald-100/80 text-center py-4 text-[11px] mt-16 border-t border-emerald-800/40">
+        <p>© 2026 <b class="text-amber-300">Dịch Vụ Nấu Ăn Phi Long</b> — An Giang, Việt Nam • Hotline: <a href="tel:0909050617" class="hover:text-amber-300">0909.05.06.17</a> - <a href="tel:0348626367" class="hover:text-amber-300">0348.62.63.67</a> - <a href="tel:0348425315" class="hover:text-amber-300">0348.425.315</a></p>
     </footer>
 
     <!-- MODAL 1: XEM CHI TIẾT & PHÓNG TO -->
@@ -388,11 +386,11 @@
             </button>
             <div class="bg-stone-950 relative">
                 <img id="modal-img" src="" alt="Chi tiết hình ảnh" class="w-full max-h-[58vh] object-contain mx-auto">
-                <span id="modal-category-badge" class="absolute bottom-3 left-3 bg-amber-600/95 text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow"></span>
+                <span id="modal-category-badge" class="absolute bottom-3 left-3 bg-teal-600/95 text-white text-[10px] font-extrabold uppercase tracking-wider px-3 py-1 rounded-full shadow"></span>
             </div>
             <div class="p-5 space-y-3">
-                <h3 id="modal-title" class="font-elegant text-xl font-bold text-burgundy leading-snug"></h3>
-                <p id="modal-desc" class="text-xs text-stone-600 leading-relaxed italic border-l-2 border-amber-400 pl-3"></p>
+                <h3 id="modal-title" class="font-elegant text-xl font-bold text-moc-primary leading-snug"></h3>
+                <p id="modal-desc" class="text-xs text-stone-600 leading-relaxed italic border-l-2 border-teal-500 pl-3"></p>
                 <div id="modal-action-wrap" class="pt-2"></div>
             </div>
         </div>
@@ -401,14 +399,14 @@
     <!-- MODAL 2: AI GỢI Ý MÓN ĐỘC ĐÁO THEO GIÁ -->
     <div id="suggest-modal" class="custom-modal" onclick="if(event.target === this) closeModal('suggest-modal')">
         <div class="modal-panel bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
-            <div class="bg-gradient-to-r from-burgundy to-rose-800 px-5 py-4 text-white flex items-center justify-between shrink-0">
+            <div class="bg-gradient-to-r from-moc-primary to-teal-700 px-5 py-4 text-white flex items-center justify-between shrink-0">
                 <div class="flex items-center gap-2.5">
                     <div class="w-9 h-9 rounded-xl bg-white/15 flex items-center justify-center">
                         <i class="fa-solid fa-wand-magic-sparkles text-amber-300"></i>
                     </div>
                     <div>
                         <h2 class="text-sm font-black uppercase tracking-wider">Gợi Ý Mâm Tiệc Theo Giá</h2>
-                        <p class="text-[11px] text-amber-100/90">Tự động phối món theo ngân sách & đơn giá từng món</p>
+                        <p class="text-[11px] text-emerald-100/90">Tự động phối món theo ngân sách & đơn giá từng món</p>
                     </div>
                 </div>
                 <button type="button" onclick="closeModal('suggest-modal')" class="text-white/75 hover:text-white text-2xl cursor-pointer">
@@ -420,37 +418,37 @@
                 <div>
                     <label class="block text-[11px] font-extrabold text-stone-500 uppercase tracking-wider mb-2">Chọn hoặc nhập ngân sách / bàn</label>
                     <div class="flex flex-wrap gap-1.5 mb-2.5">
-                        <button type="button" onclick="setQuickBudget(1500000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory border border-amber-900/15 text-stone-700 hover:border-amber-600 hover:text-burgundy cursor-pointer transition-all">1.5 Triệu</button>
-                        <button type="button" onclick="setQuickBudget(1800000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory border border-amber-900/15 text-stone-700 hover:border-amber-600 hover:text-burgundy cursor-pointer transition-all">1.8 Triệu</button>
-                        <button type="button" onclick="setQuickBudget(2000000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory border border-amber-900/15 text-stone-700 hover:border-amber-600 hover:text-burgundy cursor-pointer transition-all">2.0 Triệu</button>
-                        <button type="button" onclick="setQuickBudget(2500000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory border border-amber-900/15 text-stone-700 hover:border-amber-600 hover:text-burgundy cursor-pointer transition-all">2.5 Triệu</button>
-                        <button type="button" onclick="setQuickBudget(3000000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-ivory border border-amber-900/15 text-stone-700 hover:border-amber-600 hover:text-burgundy cursor-pointer transition-all">3.0 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(1500000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moc-bg border border-emerald-900/15 text-stone-700 hover:border-teal-600 hover:text-moc-primary cursor-pointer transition-all">1.5 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(1800000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moc-bg border border-emerald-900/15 text-stone-700 hover:border-teal-600 hover:text-moc-primary cursor-pointer transition-all">1.8 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(2000000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moc-bg border border-emerald-900/15 text-stone-700 hover:border-teal-600 hover:text-moc-primary cursor-pointer transition-all">2.0 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(2500000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moc-bg border border-emerald-900/15 text-stone-700 hover:border-teal-600 hover:text-moc-primary cursor-pointer transition-all">2.5 Triệu</button>
+                        <button type="button" onclick="setQuickBudget(3000000)" class="budget-chip px-3 py-1.5 rounded-xl text-xs font-bold bg-moc-bg border border-emerald-900/15 text-stone-700 hover:border-teal-600 hover:text-moc-primary cursor-pointer transition-all">3.0 Triệu</button>
                     </div>
                     <div class="relative">
-                        <input type="number" id="ai-target-price" placeholder="Nhập số tiền mong muốn (VD: 1700000)" inputmode="numeric" class="w-full bg-ivory border border-amber-900/20 rounded-xl px-4 py-3 text-sm font-black text-burgundy focus:border-amber-600 focus:bg-white transition-all" oninput="updatePricePreview()">
-                        <span id="price-preview" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-amber-700 bg-amber-100 px-2.5 py-1 rounded-lg">
+                        <input type="number" id="ai-target-price" placeholder="Nhập số tiền mong muốn (VD: 1700000)" inputmode="numeric" class="w-full bg-moc-bg/70 border border-emerald-900/20 rounded-xl px-4 py-3 text-sm font-black text-moc-primary focus:border-teal-600 focus:bg-white transition-all" oninput="updatePricePreview()">
+                        <span id="price-preview" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-xs font-extrabold text-teal-800 bg-emerald-100 px-2.5 py-1 rounded-lg">
                             <span id="price-preview-text"></span>
                         </span>
                     </div>
                 </div>
 
-                <button type="button" onclick="runAISuggestion()" class="w-full bg-amber-600 text-white font-extrabold py-3.5 rounded-xl shadow-md shadow-amber-600/20 hover:bg-amber-700 active:scale-[0.99] transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                <button type="button" onclick="runAISuggestion()" class="w-full bg-teal-600 text-white font-extrabold py-3.5 rounded-xl shadow-md shadow-teal-600/20 hover:bg-teal-700 active:scale-[0.99] transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                     <i class="fa-solid fa-bolt"></i> Phối Mâm Tiệc Ngay
                 </button>
 
                 <div id="ai-result-area" class="hidden border-t border-stone-100 pt-4 space-y-3">
-                    <div class="flex justify-between items-center bg-ivory p-3 rounded-2xl border border-amber-200/80">
+                    <div class="flex justify-between items-center bg-moc-bg p-3 rounded-2xl border border-emerald-200/80">
                         <div>
                             <span class="block text-[10px] font-bold text-stone-500 uppercase">Tổng báo giá dự kiến / Bàn</span>
-                            <span class="text-[10px] text-amber-700 italic">Bấm <i class="fa-solid fa-arrows-rotate"></i> để đổi riêng từng món</span>
+                            <span class="text-[10px] text-teal-700 italic">Bấm <i class="fa-solid fa-arrows-rotate"></i> để đổi riêng từng món</span>
                         </div>
-                        <span id="ai-total-price" class="text-lg font-black text-burgundy bg-white px-3 py-1 rounded-xl border border-amber-200 shadow-sm"></span>
+                        <span id="ai-total-price" class="text-lg font-black text-moc-primary bg-white px-3 py-1 rounded-xl border border-emerald-200 shadow-sm"></span>
                     </div>
 
                     <ul id="ai-suggested-list" class="space-y-2"></ul>
                     <div id="ai-status-label"></div>
 
-                    <button type="button" onclick="event.preventDefault(); applySuggestionToCart()" class="w-full bg-gradient-to-r from-burgundy to-rose-700 text-white font-extrabold py-3.5 rounded-xl shadow-md hover:brightness-110 transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2">
+                    <button type="button" onclick="event.preventDefault(); applySuggestionToCart()" class="w-full bg-gradient-to-r from-moc-primary to-teal-700 text-white font-extrabold py-3.5 rounded-xl shadow-md hover:brightness-110 transition-all cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-2">
                         <i class="fa-solid fa-check-double"></i> Chốt Menu Này & Xem Báo Giá
                     </button>
                 </div>
@@ -461,14 +459,14 @@
     <!-- MODAL 3: GIỎ HÀNG / THỰC ĐƠN HIỆN TẠI -->
     <div id="cart-modal" class="custom-modal" onclick="if(event.target === this) closeModal('cart-modal')">
         <div class="modal-panel bg-white rounded-3xl w-full max-w-lg max-h-[90vh] flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
-            <div class="bg-ivory px-5 py-4 border-b border-amber-900/10 flex items-center justify-between shrink-0">
+            <div class="bg-moc-bg px-5 py-4 border-b border-emerald-900/12 flex items-center justify-between shrink-0">
                 <div>
-                    <h2 class="font-elegant text-lg font-extrabold text-burgundy flex items-center gap-2">
-                        <i class="fa-solid fa-clipboard-list text-amber-600"></i> Thực Đơn Của Bạn
+                    <h2 class="font-elegant text-lg font-extrabold text-moc-primary flex items-center gap-2">
+                        <i class="fa-solid fa-clipboard-list text-teal-600"></i> Thực Đơn Của Bạn
                     </h2>
                     <p class="text-[11px] text-stone-500">Kiểm tra món, tùy chỉnh dịch vụ và xuất thiệp báo giá</p>
                 </div>
-                <button type="button" onclick="closeModal('cart-modal')" class="text-stone-400 hover:text-burgundy text-2xl cursor-pointer">
+                <button type="button" onclick="closeModal('cart-modal')" class="text-stone-400 hover:text-moc-primary text-2xl cursor-pointer">
                     <i class="fa-solid fa-circle-xmark"></i>
                 </button>
             </div>
@@ -476,18 +474,18 @@
             <div class="p-5 overflow-y-auto space-y-4">
                 <ul id="cart-list-container" class="space-y-1"></ul>
 
-                <div class="bg-ivory p-4 rounded-2xl border border-amber-900/10 space-y-2.5">
-                    <h3 class="text-[11px] font-extrabold text-burgundy uppercase tracking-wider flex items-center gap-1.5">
-                        <i class="fa-solid fa-user-pen text-amber-600"></i> Thông Tin Nhận Báo Giá
+                <div class="bg-moc-bg/70 p-4 rounded-2xl border border-emerald-900/12 space-y-2.5">
+                    <h3 class="text-[11px] font-extrabold text-moc-primary uppercase tracking-wider flex items-center gap-1.5">
+                        <i class="fa-solid fa-user-pen text-teal-600"></i> Thông Tin Nhận Báo Giá
                     </h3>
-                    <input type="text" id="cust-name" placeholder="Tên khách hàng (Bắt buộc)" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-amber-600 font-semibold text-stone-800">
-                    <input type="tel" id="cust-phone" placeholder="Số điện thoại (Bắt buộc)" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-amber-600 font-semibold text-stone-800">
-                    <textarea id="cust-address" placeholder="Địa chỉ / Ngày đãi tiệc dự kiến (Tùy chọn)" rows="1" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-amber-600 font-semibold text-stone-800"></textarea>
+                    <input type="text" id="cust-name" placeholder="Tên khách hàng (Bắt buộc)" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-teal-600 font-semibold text-stone-800">
+                    <input type="tel" id="cust-phone" placeholder="Số điện thoại (Bắt buộc)" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-teal-600 font-semibold text-stone-800">
+                    <textarea id="cust-address" placeholder="Địa chỉ / Ngày đãi tiệc dự kiến (Tùy chọn)" rows="1" class="w-full text-xs bg-white border border-stone-200 rounded-xl px-3.5 py-2.5 focus:border-teal-600 font-semibold text-stone-800"></textarea>
                 </div>
 
-                <div class="bg-gradient-to-br from-amber-50 to-orange-50/70 p-4 rounded-2xl border border-amber-200 text-center">
-                    <span class="text-[11px] font-extrabold text-amber-900 uppercase tracking-wider block">Tổng Báo Giá / Bàn</span>
-                    <span id="cart-total-price" class="text-2xl font-black text-burgundy block my-0.5">0 đ</span>
+                <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 p-4 rounded-2xl border border-emerald-200 text-center">
+                    <span class="text-[11px] font-extrabold text-moc-primary uppercase tracking-wider block">Tổng Báo Giá / Bàn</span>
+                    <span id="cart-total-price" class="text-2xl font-black text-moc-primary block my-0.5">0 đ</span>
                     <span id="cart-total-note" class="text-[10px] text-stone-600 italic block font-medium">
                         <i class="fa-solid fa-circle-check text-emerald-600"></i> Đã bao gồm đầy đủ rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...
                     </span>
@@ -498,7 +496,7 @@
                 <button type="button" onclick="clearCart()" class="bg-rose-50 text-rose-700 font-bold py-2.5 px-4 rounded-xl text-xs hover:bg-rose-100 cursor-pointer flex items-center gap-1.5">
                     <i class="fa-solid fa-trash-can"></i> Xóa Hết
                 </button>
-                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); processOrderAndDownload()" class="flex-1 bg-gradient-to-r from-emerald-600 to-teal-600 text-white font-extrabold py-3 px-4 rounded-xl text-xs hover:brightness-110 shadow-md flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wide">
+                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); processOrderAndDownload()" class="flex-1 bg-gradient-to-r from-moc-primary to-teal-600 text-white font-extrabold py-3 px-4 rounded-xl text-xs hover:brightness-110 shadow-md flex items-center justify-center gap-2 cursor-pointer uppercase tracking-wide">
                     <i class="fa-solid fa-download"></i> Lưu & Xuất Ảnh Thực Đơn
                 </button>
             </div>
@@ -508,7 +506,7 @@
     <!-- MODAL 4: CHI TIẾT THỰC ĐƠN MẪU -->
     <div id="sample-detail-modal" class="custom-modal" onclick="if(event.target === this) closeModal('sample-detail-modal')">
         <div class="modal-panel bg-white rounded-3xl w-full max-w-md max-h-[88vh] flex flex-col overflow-hidden shadow-2xl relative" onclick="event.stopPropagation()">
-            <div class="bg-gradient-to-r from-burgundy to-rose-800 px-5 py-4 text-white flex items-start justify-between shrink-0">
+            <div class="bg-gradient-to-r from-moc-primary to-teal-700 px-5 py-4 text-white flex items-start justify-between shrink-0">
                 <div>
                     <span id="sd-modal-tier" class="text-[10px] font-extrabold uppercase tracking-widest text-amber-300"></span>
                     <h2 id="sd-modal-title" class="font-elegant text-xl font-bold mt-0.5"></h2>
@@ -519,19 +517,19 @@
             </div>
 
             <div class="p-5 overflow-y-auto space-y-4">
-                <div id="sd-modal-price-box" class="hidden text-center border border-dashed border-amber-300 bg-amber-50/70 p-3 rounded-2xl">
-                    <span id="sd-modal-price" class="text-burgundy font-black text-xl block"></span>
+                <div id="sd-modal-price-box" class="hidden text-center border border-dashed border-emerald-300 bg-emerald-50/70 p-3 rounded-2xl">
+                    <span id="sd-modal-price" class="text-moc-primary font-black text-xl block"></span>
                     <span class="text-[10px] text-stone-600 italic mt-0.5 block"><i class="fa-solid fa-circle-check text-emerald-600"></i> Đã bao gồm rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...</span>
                 </div>
 
                 <ul id="sd-modal-list" class="space-y-1"></ul>
             </div>
 
-            <div class="p-4 border-t border-stone-100 bg-ivory flex gap-2.5 shrink-0">
-                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openDownloadModalFromSampleDetail()" class="bg-white text-emerald-700 border border-emerald-200 font-bold px-4 py-3 rounded-xl text-xs hover:bg-emerald-50 cursor-pointer flex items-center gap-1.5 shadow-sm">
+            <div class="p-4 border-t border-stone-100 bg-moc-bg/60 flex gap-2.5 shrink-0">
+                <button type="button" onclick="event.preventDefault(); event.stopPropagation(); openDownloadModalFromSampleDetail()" class="bg-white text-moc-primary border border-emerald-200 font-bold px-4 py-3 rounded-xl text-xs hover:bg-emerald-50 cursor-pointer flex items-center gap-1.5 shadow-sm">
                     <i class="fa-solid fa-camera-retro"></i> Xuất Ảnh
                 </button>
-                <button type="button" onclick="event.preventDefault(); applySampleToCart()" class="flex-1 bg-amber-600 text-white font-extrabold py-3 rounded-xl shadow-md hover:bg-amber-700 transition-colors cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-1.5">
+                <button type="button" onclick="event.preventDefault(); applySampleToCart()" class="flex-1 bg-teal-600 text-white font-extrabold py-3 rounded-xl shadow-md hover:bg-teal-700 transition-colors cursor-pointer text-xs uppercase tracking-wider flex items-center justify-center gap-1.5">
                     <i class="fa-solid fa-check-double"></i> Chọn Menu Này
                 </button>
             </div>
@@ -543,34 +541,34 @@
         <button type="button" onclick="closeModal('download-modal')" class="fixed top-5 right-5 text-white text-3xl opacity-85 hover:opacity-100 cursor-pointer z-[999999]">
             <i class="fa-solid fa-circle-xmark"></i>
         </button>
-        
+
         <div class="flex flex-col items-center justify-start h-full w-full max-w-sm md:max-w-md mx-auto p-4 overflow-y-auto" onclick="event.stopPropagation()">
             <div class="w-full my-auto pb-24 pt-8">
                 <div id="menu-print-area" class="w-full p-6 md:p-8 rounded-2xl shadow-2xl bg-white">
-                    <div class="text-center mb-4 border-b border-amber-700/20 pb-3.5">
-                        <p class="text-[9px] font-bold text-amber-700 uppercase tracking-[0.25em] mb-1">Ẩm Thực Tiệc Cưới</p>
-                        <h1 class="font-elegant text-xl md:text-2xl font-extrabold text-burgundy tracking-wide">Dịch Vụ Nấu Ăn Phi Long</h1>
-                        <p class="text-[10px] font-bold text-amber-700 tracking-wider mt-1">TIỆC NGON, TRỌN NIỀM VUI</p>
-                        <p class="text-[10px] font-extrabold text-burgundy tracking-wide mt-0.5">ĐT: 0909.05.06.17 - 0348.62.63.67 - 0348.425.315</p>
+                    <div class="text-center mb-4 border-b border-emerald-700/20 pb-3.5">
+                        <p class="text-[9px] font-bold text-teal-700 uppercase tracking-[0.25em] mb-1">Ẩm Thực Tiệc Cưới</p>
+                        <h1 class="font-elegant text-xl md:text-2xl font-extrabold text-moc-primary tracking-wide">Dịch Vụ Nấu Ăn Phi Long</h1>
+                        <p class="text-[10px] font-bold text-teal-700 tracking-wider mt-1">TIỆC NGON, TRỌN NIỀM VUI</p>
+                        <p class="text-[10px] font-extrabold text-moc-primary tracking-wide mt-0.5">ĐT: 0909.05.06.17 - 0348.62.63.67 - 0348.425.315</p>
                     </div>
 
                     <div class="text-center mb-5">
-                        <h2 id="print-menu-title" class="inline-block text-xs font-black uppercase bg-amber-50 py-1.5 px-6 rounded-full text-amber-900 border border-amber-300 tracking-[0.15em]">THỰC ĐƠN ĐÃI TIỆC</h2>
+                        <h2 id="print-menu-title" class="inline-block text-xs font-black uppercase bg-emerald-50 py-1.5 px-6 rounded-full text-moc-primary border border-emerald-300 tracking-[0.15em]">THỰC ĐƠN ĐÃI TIỆC</h2>
                     </div>
 
                     <div class="px-1">
                         <ul id="print-menu-list" class="space-y-3.5 text-[12px] font-bold text-stone-800 leading-relaxed"></ul>
                     </div>
 
-                    <div class="mt-6 text-center relative border-t border-amber-700/20 pt-4 pb-1">
-                        <h3 class="text-base md:text-lg font-elegant italic text-burgundy font-bold tracking-wide">Trân Trọng Cảm Ơn Quý Khách</h3>
-                        <p class="text-[9px] text-amber-700 font-extrabold mt-1 uppercase tracking-[0.18em]">Kính chúc Quý Khách ngon miệng & hạnh phúc</p>
+                    <div class="mt-6 text-center relative border-t border-emerald-700/20 pt-4 pb-1">
+                        <h3 class="text-base md:text-lg font-elegant italic text-moc-primary font-bold tracking-wide">Trân Trọng Cảm Ơn Quý Khách</h3>
+                        <p class="text-[9px] text-teal-700 font-extrabold mt-1 uppercase tracking-[0.18em]">Kính chúc Quý Khách ngon miệng & hạnh phúc</p>
                     </div>
                 </div>
             </div>
         </div>
 
-        <button type="button" id="btn-final-download" onclick="event.preventDefault(); event.stopPropagation(); downloadMenuImageOnly()" class="fixed bottom-6 right-6 md:bottom-10 md:right-10 bg-amber-600 text-white px-5 h-14 rounded-full shadow-2xl flex items-center gap-2 hover:bg-amber-700 transition-transform hover:scale-105 border-2 border-amber-300 z-[99999] cursor-pointer font-bold text-xs uppercase tracking-wider">
+        <button type="button" id="btn-final-download" onclick="event.preventDefault(); event.stopPropagation(); downloadMenuImageOnly()" class="fixed bottom-6 right-6 md:bottom-10 md:right-10 bg-teal-600 text-white px-5 h-14 rounded-full shadow-2xl flex items-center gap-2 hover:bg-teal-700 transition-transform hover:scale-105 border-2 border-emerald-200 z-[99999] cursor-pointer font-bold text-xs uppercase tracking-wider">
             <i class="fa-solid fa-download text-base"></i> Tải Ảnh
         </button>
     </div>
@@ -620,9 +618,19 @@
             return String(str || "").toLowerCase().replace(/\s+/g, ' ').trim();
         }
 
+        // Nhận diện mục Trang Trí thêm từ nl.html để tách riêng khỏi danh sách món ăn
         function isDecorItem(item) {
             if (!item) return false;
             const cat = normalizeCategoryText(item.category);
+            const name = normalizeCategoryText(item.name);
+            const isFoodKeyword =
+                cat.includes("món ") || cat.includes("đồ nguội") || cat.includes("lẩu") ||
+                cat.includes("cơm") || cat.includes("tráng miệng") || cat.includes("khai vị") ||
+                cat.includes("gỏi") || cat.includes("súp") || cat.includes("bò") ||
+                cat.includes("gà") || cat.includes("cá") || cat.includes("tôm") || cat.includes("heo");
+
+            if (isFoodKeyword) return false;
+
             return (
                 cat.includes("trang trí") ||
                 cat.includes("cổng rạp") ||
@@ -630,7 +638,11 @@
                 cat.includes("gia tiên") ||
                 cat.includes("phông") ||
                 cat.includes("backdrop") ||
-                cat.includes("rạp cưới")
+                cat.includes("rạp cưới") ||
+                name.includes("cổng rạp") ||
+                name.includes("gia tiên") ||
+                name.includes("phông chụp") ||
+                name.includes("trang trí")
             );
         }
 
@@ -651,12 +663,12 @@
             document.getElementById('ai-target-price').value = amount;
             updatePricePreview();
             document.querySelectorAll('.budget-chip').forEach(btn => {
-                btn.classList.remove('bg-burgundy', 'text-white', 'border-burgundy');
-                btn.classList.add('bg-ivory', 'text-stone-700', 'border-amber-900/15');
+                btn.classList.remove('bg-moc-primary', 'text-white', 'border-moc-primary');
+                btn.classList.add('bg-moc-bg', 'text-stone-700', 'border-emerald-900/15');
             });
             if (event && event.currentTarget) {
-                event.currentTarget.classList.remove('bg-ivory', 'text-stone-700', 'border-amber-900/15');
-                event.currentTarget.classList.add('bg-burgundy', 'text-white', 'border-burgundy');
+                event.currentTarget.classList.remove('bg-moc-bg', 'text-stone-700', 'border-emerald-900/15');
+                event.currentTarget.classList.add('bg-moc-primary', 'text-white', 'border-moc-primary');
             }
         }
 
@@ -691,7 +703,7 @@
             const actionWrap = document.getElementById('modal-action-wrap');
             if (isDecor) {
                 actionWrap.innerHTML = `
-                    <a href="tel:0909050617" class="w-full py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-gradient-to-r from-burgundy to-rose-700 text-white hover:brightness-110 shadow-md flex items-center justify-center gap-2">
+                    <a href="tel:0909050617" class="w-full py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider bg-gradient-to-r from-moc-primary to-teal-700 text-white hover:brightness-110 shadow-md flex items-center justify-center gap-2">
                         <i class="fa-solid fa-phone-volume text-amber-300"></i> Liên Hệ Tư Vấn Mẫu Này (0909.05.06.17)
                     </a>
                 `;
@@ -701,7 +713,7 @@
                 const isInCart = cartDishes.includes(dish.id);
                 actionWrap.innerHTML = `
                     <button type="button" onclick="toggleCart(${dish.id}); openImageModal(${dish.id}, false);" class="w-full py-3 rounded-xl text-xs font-extrabold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
-                        isInCart ? 'bg-amber-600 text-white shadow-md' : 'bg-burgundy text-white hover:brightness-110 shadow-md'
+                        isInCart ? 'bg-teal-600 text-white shadow-md' : 'bg-moc-primary text-white hover:brightness-110 shadow-md'
                     }">
                         <i class="fa-solid ${isInCart ? 'fa-check' : 'fa-plus'}"></i>
                         ${isInCart ? 'Đã có trong thực đơn (Bấm để bỏ)' : 'Thêm vào thực đơn của bạn'}
@@ -759,6 +771,7 @@
                     return dish;
                 });
 
+                // Tách riêng mục Trang Trí từ nl.html khỏi danh sách món ăn
                 decorItemsList = allItems.filter(item => isDecorItem(item));
                 dishesList = allItems.filter(item => !isDecorItem(item));
 
@@ -775,13 +788,13 @@
         function switchTab(tabId) {
             document.querySelectorAll('.tab-content').forEach(el => el.classList.remove('active'));
             document.querySelectorAll('.tab-btn').forEach(el => {
-                el.classList.remove('active', 'text-burgundy', 'border-burgundy', 'font-bold');
+                el.classList.remove('active', 'text-moc-primary', 'border-moc-primary', 'font-bold');
                 el.classList.add('text-stone-500', 'border-transparent', 'font-semibold');
             });
             document.getElementById(tabId).classList.add('active');
             const activeBtn = document.getElementById(`btn-${tabId}`);
             if (activeBtn) {
-                activeBtn.classList.add('active', 'text-burgundy', 'border-burgundy', 'font-bold');
+                activeBtn.classList.add('active', 'text-moc-primary', 'border-moc-primary', 'font-bold');
                 activeBtn.classList.remove('text-stone-500', 'border-transparent', 'font-semibold');
             }
 
@@ -821,10 +834,10 @@
                 btn.type = "button";
                 btn.className = `px-3.5 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all flex items-center gap-1.5 border ${
                     isActive
-                        ? 'bg-burgundy text-white border-burgundy shadow-sm'
-                        : 'bg-ivory text-stone-700 border-amber-900/15 hover:border-amber-600/50'
+                        ? 'bg-moc-primary text-white border-moc-primary shadow-sm'
+                        : 'bg-moc-bg text-stone-700 border-emerald-900/15 hover:border-teal-600/50'
                 }`;
-                btn.innerHTML = `<span>${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-amber-200' : 'bg-stone-200/70 text-stone-500'}">${catCounts[cat]}</span>`;
+                btn.innerHTML = `<span>${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-emerald-100' : 'bg-white text-stone-600'}">${catCounts[cat]}</span>`;
                 btn.onclick = () => { activeDecorCategory = cat; renderDecorGallery(); };
                 filterContainer.appendChild(btn);
             });
@@ -837,11 +850,11 @@
             container.innerHTML = "";
             if (filtered.length === 0) {
                 container.innerHTML = `
-                    <div class="col-span-full py-14 text-center bg-ivory/60 rounded-3xl border border-dashed border-amber-900/20 px-4">
-                        <i class="fa-solid fa-archway text-3xl text-amber-600/60 mb-3"></i>
+                    <div class="col-span-full py-14 text-center bg-moc-bg/50 rounded-3xl border border-dashed border-emerald-900/20 px-4">
+                        <i class="fa-solid fa-archway text-3xl text-teal-600/70 mb-3"></i>
                         <p class="text-sm font-bold text-stone-700">Chưa có hình ảnh trang trí nào được đăng</p>
                         <p class="text-xs text-stone-500 mt-1 max-w-md mx-auto">
-                            Khi đăng ảnh mới với danh mục chứa chữ <b>"Trang trí"</b>, <b>"Cổng rạp"</b>, <b>"Gia tiên"</b> hoặc <b>"Phông chụp hình"</b>, hình ảnh sẽ tự động hiển thị tại đây cho khách tham khảo.
+                            Khi đăng ảnh mới bên trang <b>nl.html</b> với danh mục chứa chữ <b>"Trang trí"</b>, <b>"Cổng rạp"</b>, <b>"Gia tiên"</b> hoặc <b>"Phông chụp hình"</b>, hình ảnh sẽ tự động hiển thị tại đây cho khách tham khảo.
                         </p>
                     </div>
                 `;
@@ -857,10 +870,10 @@
                 card.innerHTML = `
                     <div class="aspect-[4/3] w-full overflow-hidden bg-stone-100 relative">
                         <img src="${imgUrl}" alt="${item.name}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1519225421980-715cb0215aed?w=800&auto=format&fit=crop&q=80'">
-                        <span class="absolute top-3 left-3 bg-burgundy/90 text-amber-200 text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider">
+                        <span class="absolute top-3 left-3 bg-moc-primary/95 text-emerald-100 text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider">
                             ${item.category || 'Trang Trí'}
                         </span>
-                        <div class="absolute bottom-2.5 right-2.5 bg-black/60 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full group-hover:bg-burgundy transition-colors flex items-center gap-1">
+                        <div class="absolute bottom-2.5 right-2.5 bg-black/60 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full group-hover:bg-moc-primary transition-colors flex items-center gap-1">
                             <i class="fa-solid fa-magnifying-glass-plus text-[9px]"></i> Phóng to
                         </div>
                     </div>
@@ -869,9 +882,9 @@
                             <h4 class="font-bold text-[15px] text-stone-900 leading-snug line-clamp-2">${item.name}</h4>
                             <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2 mt-1">${desc}</p>
                         </div>
-                        <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] font-bold text-amber-700">
+                        <div class="pt-2 border-t border-stone-100 flex items-center justify-between text-[11px] font-bold text-teal-700">
                             <span><i class="fa-solid fa-image mr-1"></i> Ảnh mẫu tham khảo</span>
-                            <span class="text-burgundy group-hover:translate-x-0.5 transition-transform">Xem lớn <i class="fa-solid fa-arrow-right text-[9px]"></i></span>
+                            <span class="text-moc-primary group-hover:translate-x-0.5 transition-transform">Xem lớn <i class="fa-solid fa-arrow-right text-[9px]"></i></span>
                         </div>
                     </div>
                 `;
@@ -955,7 +968,7 @@
         }
 
         function getCourseRole(dish) {
-            if (!dish || isMonPhuDoNguoi(dish)) return 'sub';
+            if (!dish || isMonPhuDoNguoi(dish) || isDecorItem(dish)) return 'sub';
             const c = normalizeCategoryText(dish.category);
             const n = String(dish.name || "").toLowerCase();
 
@@ -987,7 +1000,7 @@
         function classifyDishes(dishArray) {
             let starters = [], hotpots = [], rices = [], desserts = [], mains = [];
             dishArray.forEach(d => {
-                if (!d || isMonPhuDoNguoi(d)) return;
+                if (!d || isMonPhuDoNguoi(d) || isDecorItem(d)) return;
                 const role = getCourseRole(d);
                 if (role === 'starter') starters.push(d);
                 else if (role === 'main') mains.push(d);
@@ -1003,7 +1016,7 @@
 
             const safeDishes = dishesList.filter(d => {
                 const n = String(d.name || "").toLowerCase();
-                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
+                return !isMonPhuDoNguoi(d) && !isDecorItem(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
             });
 
             const { starters, hotpots, rices, desserts, mains } = classifyDishes(safeDishes);
@@ -1067,7 +1080,7 @@
             document.querySelectorAll('.tier-filter-btn').forEach(btn => {
                 const isMatch = btn.getAttribute('data-tier') === tier;
                 btn.className = `tier-filter-btn px-4 py-2 rounded-xl text-xs font-bold cursor-pointer transition-all ${
-                    isMatch ? 'bg-burgundy text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-amber-50'
+                    isMatch ? 'bg-moc-primary text-white shadow-sm' : 'bg-stone-100 text-stone-600 hover:bg-emerald-50'
                 }`;
             });
             renderSampleMenus();
@@ -1088,12 +1101,12 @@
                 const grouped = getGroupedMenu(menu.dishes);
                 const orderedDishes = [...grouped.doNguoi, ...grouped.others];
                 const previewHtml = orderedDishes.slice(0, 6).map((d, idx) =>
-                    `<li class="text-[11px] text-stone-600 truncate"><span class="text-amber-600 font-bold mr-1">${idx + 1}.</span>${d.name}</li>`
+                    `<li class="text-[11px] text-stone-600 truncate"><span class="text-teal-700 font-bold mr-1">${idx + 1}.</span>${d.name}</li>`
                 ).join('');
 
                 const tierColors = menu.tier === 'Thực Đơn VIP'
-                    ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-stone-950'
-                    : (menu.tier === 'Thực Đơn Cao Cấp' ? 'bg-burgundy text-amber-200' : 'bg-stone-800/90 text-white');
+                    ? 'bg-gradient-to-r from-amber-400 to-yellow-400 text-stone-950'
+                    : (menu.tier === 'Thực Đơn Cao Cấp' ? 'bg-moc-primary text-emerald-100' : 'bg-stone-800/90 text-white');
 
                 const card = document.createElement("div");
                 card.className = "dish-card flex flex-col";
@@ -1111,10 +1124,10 @@
                     <div class="p-4 flex-1 flex flex-col justify-between gap-3 bg-white">
                         <ul class="space-y-1 border-b border-dashed border-stone-200 pb-3">${previewHtml}</ul>
                         <div class="flex gap-2">
-                            <button type="button" onclick="viewSampleMenu(${menu.id})" class="flex-1 bg-ivory text-stone-700 font-bold py-2.5 rounded-xl text-xs hover:bg-amber-50 border border-amber-900/15 cursor-pointer transition-colors">
-                                <i class="fa-solid fa-eye mr-1 text-amber-700"></i> Chi Tiết
+                            <button type="button" onclick="viewSampleMenu(${menu.id})" class="flex-1 bg-moc-bg text-stone-700 font-bold py-2.5 rounded-xl text-xs hover:bg-emerald-50 border border-emerald-900/15 cursor-pointer transition-colors">
+                                <i class="fa-solid fa-eye mr-1 text-teal-700"></i> Chi Tiết
                             </button>
-                            <button type="button" onclick="currentSelectedSampleMenuId=${menu.id}; applySampleToCart();" class="flex-1 bg-amber-600 text-white font-bold py-2.5 rounded-xl text-xs hover:bg-amber-700 cursor-pointer transition-colors shadow-sm">
+                            <button type="button" onclick="currentSelectedSampleMenuId=${menu.id}; applySampleToCart();" class="flex-1 bg-teal-600 text-white font-bold py-2.5 rounded-xl text-xs hover:bg-teal-700 cursor-pointer transition-colors shadow-sm">
                                 <i class="fa-solid fa-check mr-1"></i> Chọn Ngay
                             </button>
                         </div>
@@ -1147,7 +1160,7 @@
         function applySampleToCart() {
             const menu = generatedSampleMenus.find(m => m.id === currentSelectedSampleMenuId);
             if (!menu) return;
-            cartDishes = menu.dishes.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
+            cartDishes = menu.dishes.filter(d => !isMonPhuDoNguoi(d) && !isDecorItem(d)).map(d => d.id);
             cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
             updateCartUI();
             renderDishes(dishesList);
@@ -1168,7 +1181,7 @@
 
             const availableDishes = dishesList.filter(d => {
                 const n = String(d.name || "").toLowerCase();
-                return !isMonPhuDoNguoi(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
+                return !isMonPhuDoNguoi(d) && !isDecorItem(d) && !n.includes("cá lóc hấp bầu") && !n.includes("cá tai tượng") && (d.price > 0);
             });
 
             const { starters: aiStarters, hotpots: aiHotpots, rices: aiRices, desserts: aiDesserts, mains: aiMains } = classifyDishes(availableDishes);
@@ -1304,7 +1317,7 @@
                 aiSelectedFixedCostKeys = aiSelectedFixedCostKeys.filter(k => k !== rapKey);
             }
 
-            aiSuggestedDishIds = chosen.filter(d => !isMonPhuDoNguoi(d)).map(d => d.id);
+            aiSuggestedDishIds = chosen.filter(d => !isMonPhuDoNguoi(d) && !isDecorItem(d)).map(d => d.id);
             renderAISuggestionResult();
         }
 
@@ -1317,7 +1330,7 @@
             const otherNames = otherIds.map(id => dishesList.find(d => d.id === id)?.name).filter(Boolean);
 
             const candidates = dishesList.filter(d => {
-                if (d.id === dishId || otherIds.includes(d.id) || isMonPhuDoNguoi(d)) return false;
+                if (d.id === dishId || otherIds.includes(d.id) || isMonPhuDoNguoi(d) || isDecorItem(d)) return false;
                 const n = String(d.name || "").toLowerCase();
                 if (n.includes("cá lóc hấp bầu") || n.includes("cá tai tượng") || d.price <= 0) return false;
                 return getCourseRole(d) === role && !hasConflict(d.name, otherNames);
@@ -1382,7 +1395,7 @@
 
             let bestMenu = aiSuggestedDishIds
                 .map(id => dishesList.find(d => d.id === id))
-                .filter(d => d && !isMonPhuDoNguoi(d))
+                .filter(d => d && !isMonPhuDoNguoi(d) && !isDecorItem(d))
                 .sort((a, b) => getCourseRank(a) - getCourseRank(b));
 
             let bestFoodPrice = bestMenu.reduce((sum, dish) => sum + (dish.price || 0), 0);
@@ -1416,12 +1429,12 @@
                         <div class="flex items-center gap-2.5 min-w-0">
                             <img src="${imgUrl}" class="w-11 h-11 rounded-xl object-cover shrink-0 border border-stone-100" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=200'">
                             <div class="min-w-0">
-                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-amber-700 bg-amber-50 px-1.5 py-0.5 rounded">${idx + 1}. ${roleText}</span>
+                                <span class="text-[9px] font-extrabold uppercase tracking-wider text-teal-800 bg-emerald-50 px-1.5 py-0.5 rounded">${idx + 1}. ${roleText}</span>
                                 <p class="text-xs font-bold text-stone-800 truncate mt-0.5">${dish.name}</p>
                             </div>
                         </div>
                         <div class="flex items-center gap-1.5 shrink-0">
-                            <button type="button" onclick="swapAISuggestedDish(${dish.id})" class="w-8 h-8 rounded-xl bg-ivory text-amber-700 hover:bg-amber-100 flex items-center justify-center cursor-pointer transition-colors" title="Đổi sang món khác">
+                            <button type="button" onclick="swapAISuggestedDish(${dish.id})" class="w-8 h-8 rounded-xl bg-moc-bg text-teal-700 hover:bg-emerald-100 flex items-center justify-center cursor-pointer transition-colors" title="Đổi sang món khác">
                                 <i class="fa-solid fa-arrows-rotate text-xs"></i>
                             </button>
                             ${canRemove ? `<button type="button" onclick="removeDishFromAISuggestion(${dish.id})" class="w-8 h-8 rounded-xl bg-rose-50 text-rose-600 hover:bg-rose-100 flex items-center justify-center cursor-pointer transition-colors" title="Bỏ món này"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
@@ -1434,7 +1447,10 @@
         }
 
         function applySuggestionToCart() {
-            cartDishes = aiSuggestedDishIds.filter(id => !isMonPhuDoNguoi(dishesList.find(d => d.id === id)));
+            cartDishes = aiSuggestedDishIds.filter(id => {
+                const d = dishesList.find(x => x.id === id);
+                return d && !isMonPhuDoNguoi(d) && !isDecorItem(d);
+            });
             cartSelectedFixedCostKeys = [...aiSelectedFixedCostKeys];
             updateCartUI();
             renderDishes(dishesList);
@@ -1444,7 +1460,7 @@
 
         function toggleCart(dishId) {
             const dish = dishesList.find(d => d.id === dishId);
-            if (!dish || isMonPhuDoNguoi(dish)) return;
+            if (!dish || isMonPhuDoNguoi(dish) || isDecorItem(dish)) return;
             if (cartDishes.includes(dishId)) cartDishes = cartDishes.filter(id => id !== dishId);
             else cartDishes.push(dishId);
             updateCartUI();
@@ -1460,7 +1476,7 @@
         }
 
         function getValidCartItems() {
-            return cartDishes.map(id => dishesList.find(d => d.id === id)).filter(d => d && !isMonPhuDoNguoi(d));
+            return cartDishes.map(id => dishesList.find(d => d.id === id)).filter(d => d && !isMonPhuDoNguoi(d) && !isDecorItem(d));
         }
 
         function calculateCartTotal() {
@@ -1502,7 +1518,7 @@
         }
 
         function getGroupedMenu(dishArray) {
-            const validDishes = (dishArray || []).filter(d => d && !isMonPhuDoNguoi(d));
+            const validDishes = (dishArray || []).filter(d => d && !isMonPhuDoNguoi(d) && !isDecorItem(d));
             let doNguoi = [];
             let others = [];
 
@@ -1548,9 +1564,9 @@
                     const starterNames = grouped.doNguoi.map(d => d.name).join(' - ');
                     containerEl.innerHTML += `
                         <li class="flex items-start gap-3 mb-3.5">
-                            <span class="bg-burgundy text-amber-200 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5">${index++}</span>
+                            <span class="bg-moc-primary text-amber-200 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black mt-0.5">${index++}</span>
                             <div>
-                                <span class="font-black text-burgundy uppercase tracking-wide text-[12px]">Món Khai Vị (${grouped.doNguoi.length} món)</span>
+                                <span class="font-black text-moc-primary uppercase tracking-wide text-[12px]">Món Khai Vị (${grouped.doNguoi.length} món)</span>
                                 <span class="text-[11px] font-semibold text-stone-600 italic mt-0.5 block leading-relaxed">${starterNames}</span>
                             </div>
                         </li>
@@ -1568,8 +1584,8 @@
 
                     containerEl.innerHTML += `
                         <li class="mb-2.5">
-                            <div class="flex items-center gap-2 text-xs text-burgundy bg-ivory px-3 py-2 rounded-xl border border-amber-900/10">
-                                <span class="text-amber-700 font-black">${index++}.</span>
+                            <div class="flex items-center gap-2 text-xs text-moc-primary bg-moc-bg px-3 py-2 rounded-xl border border-emerald-900/12">
+                                <span class="text-teal-700 font-black">${index++}.</span>
                                 <span class="font-extrabold uppercase tracking-wide">Món Khai Vị</span>
                             </div>
                             ${itemsHtml}
@@ -1582,7 +1598,7 @@
                 if (mode === 'print') {
                     containerEl.innerHTML += `
                         <li class="flex items-center gap-3 text-[13px] font-semibold text-stone-800 mb-3.5">
-                            <span class="bg-burgundy text-amber-200 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black">${index++}</span>
+                            <span class="bg-moc-primary text-amber-200 w-6 h-6 rounded-full flex items-center justify-center shrink-0 text-[11px] font-black">${index++}</span>
                             <span class="font-bold tracking-wide">${dish.name}</span>
                         </li>
                     `;
@@ -1591,7 +1607,7 @@
                     containerEl.innerHTML += `
                         <li class="flex justify-between items-center text-xs font-bold text-stone-700 border-b border-stone-100 py-2">
                             <div class="flex items-center gap-2.5 pl-1">
-                                <span class="text-amber-700 font-black">${index++}.</span>
+                                <span class="text-teal-700 font-black">${index++}.</span>
                                 <span>${dish.name}</span>
                             </div>
                             ${mode === 'cart' ? `<button type="button" onclick="removeFromCart(${dish.id})" class="text-rose-400 hover:text-rose-600 p-1.5 cursor-pointer"><i class="fa-solid fa-trash-can text-xs"></i></button>` : ''}
@@ -1830,10 +1846,10 @@
 
                     btn.className = `snap-start shrink-0 px-3.5 py-2 rounded-xl font-bold text-xs transition-all cursor-pointer flex items-center gap-1.5 border ${
                         isActive
-                            ? 'bg-burgundy text-white border-burgundy shadow-sm'
-                            : 'bg-ivory text-stone-700 border-amber-900/10 hover:border-amber-600/40'
+                            ? 'bg-moc-primary text-white border-moc-primary shadow-sm'
+                            : 'bg-moc-bg/80 text-stone-700 border-emerald-900/12 hover:border-teal-600/40'
                     }`;
-                    btn.innerHTML = `<span>${icon}${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-amber-200' : 'bg-stone-200/70 text-stone-500'}">${categoriesCount[cat]}</span>`;
+                    btn.innerHTML = `<span>${icon}${cat}</span><span class="text-[10px] px-1.5 py-0.5 rounded-full ${isActive ? 'bg-white/20 text-emerald-100' : 'bg-white text-stone-600'}">${categoriesCount[cat]}</span>`;
                     btn.onclick = () => { activeDishCategory = cat; renderDishes(listToRender); };
                     filterContainer.appendChild(btn);
                 });
@@ -1852,14 +1868,14 @@
                 mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && !isDecorItem(d) && matchesSearch(d));
             } else if (activeCatLower === "đồ nguội") {
                 mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && !isDecorItem(d) && normalizeCategoryText(d.category) === "đồ nguội" && matchesSearch(d));
-                subDishes = listToRender.filter(d => isMonPhuDoNguoi(d) && matchesSearch(d));
+                subDishes = listToRender.filter(d => isMonPhuDoNguoi(d) && !isDecorItem(d) && matchesSearch(d));
             } else {
                 mainDishes = listToRender.filter(d => !isMonPhuDoNguoi(d) && !isDecorItem(d) && normalizeCategoryText(d.category || "Món Khác") === activeCatLower && matchesSearch(d));
             }
 
             if (mainDishes.length === 0 && subDishes.length === 0) {
                 container.innerHTML = `
-                    <div class="col-span-full py-14 text-center bg-white rounded-3xl border border-amber-900/10">
+                    <div class="col-span-full py-14 text-center bg-white rounded-3xl border border-emerald-900/12">
                         <i class="fa-solid fa-utensils text-3xl text-stone-300 mb-3"></i>
                         <p class="text-sm font-bold text-stone-500">Không tìm thấy món ăn phù hợp</p>
                         <p class="text-xs text-stone-400 mt-1">Thử tìm với từ khóa khác hoặc chọn danh mục "Tất cả"</p>
@@ -1869,7 +1885,7 @@
             }
 
             const renderCard = (dish, isMonPhu) => {
-                if (!dish || !dish.name) return;
+                if (!dish || !dish.name || isDecorItem(dish)) return;
                 const isSubDish = Boolean(isMonPhu) || isMonPhuDoNguoi(dish);
 
                 const imgUrl = dish.image_url || "https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60";
@@ -1883,19 +1899,19 @@
 
                 const isInCart = !isSubDish && cartDishes.includes(dish.id);
                 const newBadgeHtml = isNew
-                    ? `<span class="absolute top-3 left-3 bg-burgundy text-amber-200 text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider flex items-center gap-1 z-10"><i class="fa-solid fa-sparkles text-[8px]"></i> Mới</span>`
+                    ? `<span class="absolute top-3 left-3 bg-moc-primary text-amber-200 text-[9px] font-black px-2.5 py-1 rounded-full shadow uppercase tracking-wider flex items-center gap-1 z-10"><i class="fa-solid fa-sparkles text-[8px]"></i> Mới</span>`
                     : '';
 
                 const selectedBadgeHtml = isInCart
-                    ? `<span class="absolute top-3 right-3 w-7 h-7 rounded-full bg-amber-500 text-white flex items-center justify-center shadow-md z-10"><i class="fa-solid fa-check text-xs"></i></span>`
+                    ? `<span class="absolute top-3 right-3 w-7 h-7 rounded-full bg-teal-600 text-white flex items-center justify-center shadow-md z-10"><i class="fa-solid fa-check text-xs"></i></span>`
                     : '';
 
                 let buttonHtml = isSubDish
                     ? `<div class="mt-auto w-full py-2.5 rounded-xl text-[11px] font-bold bg-stone-100 text-stone-400 text-center select-none"><i class="fa-solid fa-eye mr-1"></i> Món phụ đồ nguội (Chỉ xem)</div>`
                     : `<button type="button" onclick="toggleCart(${dish.id})" class="mt-auto w-full py-2.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
                         isInCart
-                            ? 'bg-amber-600 text-white shadow-sm hover:bg-amber-700'
-                            : 'bg-ivory text-burgundy border border-amber-900/15 hover:bg-burgundy hover:text-white hover:border-burgundy'
+                            ? 'bg-teal-600 text-white shadow-sm hover:bg-teal-700'
+                            : 'bg-moc-bg text-moc-primary border border-emerald-900/15 hover:bg-moc-primary hover:text-white hover:border-moc-primary'
                     }">
                         <i class="fa-solid ${isInCart ? 'fa-check' : 'fa-plus'}"></i>
                         ${isInCart ? 'Đã chọn vào thực đơn' : 'Chọn món này'}
@@ -1908,13 +1924,13 @@
                         ${newBadgeHtml}
                         ${selectedBadgeHtml}
                         <img src="${imgUrl}" alt="${dish.name}" loading="lazy" class="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105" onerror="this.src='https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=500&auto=format&fit=crop&q=60'">
-                        <div class="absolute bottom-2.5 right-2.5 bg-black/55 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full opacity-90 group-hover:bg-burgundy transition-colors flex items-center gap-1">
+                        <div class="absolute bottom-2.5 right-2.5 bg-black/55 backdrop-blur-sm text-white text-[10px] font-bold px-2.5 py-1 rounded-full opacity-90 group-hover:bg-moc-primary transition-colors flex items-center gap-1">
                             <i class="fa-solid fa-expand text-[9px]"></i> Xem chi tiết
                         </div>
                     </div>
                     <div class="p-4 flex-1 flex flex-col justify-between gap-3">
                         <div class="space-y-1.5">
-                            <span class="text-[10px] font-bold uppercase tracking-wider text-amber-700">${dish.category || 'Món ngon'}</span>
+                            <span class="text-[10px] font-bold uppercase tracking-wider text-teal-700">${dish.category || 'Món ngon'}</span>
                             <h4 class="font-bold text-[15px] text-stone-900 leading-snug line-clamp-2">${dish.name}</h4>
                             <p class="text-[11px] text-stone-500 leading-relaxed line-clamp-2">${description}</p>
                         </div>
@@ -1928,8 +1944,8 @@
 
             if (subDishes.length > 0) {
                 const divider = document.createElement("div");
-                divider.className = "col-span-full mt-4 border-t border-dashed border-amber-900/20 pt-5";
-                divider.innerHTML = `<h5 class="font-extrabold text-burgundy text-xs uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-layer-group text-amber-600"></i> Hình Ảnh Món Phụ Đính Kèm (Tham khảo minh họa)</h5>`;
+                divider.className = "col-span-full mt-4 border-t border-dashed border-emerald-900/20 pt-5";
+                divider.innerHTML = `<h5 class="font-extrabold text-moc-primary text-xs uppercase tracking-wider flex items-center gap-2"><i class="fa-solid fa-layer-group text-teal-600"></i> Hình Ảnh Món Phụ Đính Kèm (Tham khảo minh họa)</h5>`;
                 container.appendChild(divider);
                 subDishes.forEach(dish => renderCard(dish, true));
             }
