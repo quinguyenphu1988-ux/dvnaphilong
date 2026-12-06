@@ -1456,12 +1456,15 @@
             function updateSummaryStats() {
                 let nearCount = 0;
                 let totalTables = 0;
+                let upcomingCount = 0;
                 activeMenus.forEach((m) => {
                     const diff = getDayDiffFromToday(m.date);
-                    if (diff >= 0 && diff <= 3) nearCount++;
+                    if (diff < 0) return; // Không tính tiệc đã qua ngày
+                    upcomingCount++;
+                    if (diff <= 3) nearCount++;
                     totalTables += parseInt(m.tables, 10) || 0;
                 });
-                statTotalParties.textContent = activeMenus.length;
+                statTotalParties.textContent = upcomingCount;
                 statNearParties.textContent = nearCount;
                 statTotalTables.textContent = totalTables;
             }
@@ -1725,6 +1728,7 @@
             function renderPartiesList() {
                 const filtered = activeMenus.filter((menu) => {
                     const diff = getDayDiffFromToday(menu.date);
+                    if (diff < 0) return false; // Ẩn tiệc đã qua ngày
                     if (currentFilter === 'today' && diff !== 0) return false;
                     if (currentFilter === 'near3' && !(diff >= 0 && diff <= 3)) return false;
                     if (currentFilter === 'week' && !isInCurrentWeek(menu.date)) return false;
