@@ -1917,9 +1917,250 @@
             }
         }
 
+        // ==========================================
+        // SỔ THEO DÕI TIỆC: GOM THEO NGÀY & CỤM NGÀY LIỀN KỀ
+        // ==========================================
+        const expandedMenuIds = new Set();
+        const seenMenuIds = new Set();
+        let toggleAllMenusBtn = null;
+
+        function escHtml(v) {
+            return String(v === undefined || v === null ? '' : v)
+                .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function parseMenuYmd(dateStr) {
+            if (!dateStr) return null;
+            const p = String(dateStr).trim().split('-');
+            if (p.length !== 3) return null;
+            const d = new Date(parseInt(p[0], 10), parseInt(p[1], 10) - 1, parseInt(p[2], 10));
+            if (isNaN(d.getTime())) return null;
+            d.setHours(0, 0, 0, 0);
+            return d;
+        }
+
+        function menuDateKey(d) {
+            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+        }
+
+        // Thứ, ngày/tháng/năm dương lịch đầy đủ
+        function getSolarFullString(dateStr) {
+            const d = parseMenuYmd(dateStr);
+            if (!d) return dateStr || 'Chưa rõ ngày';
+            const weekdays = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+            return `${weekdays[d.getDay()]}, ${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+        }
+
+        // Âm lịch đầy đủ: ngày/tháng/năm (có Nhuận nếu là tháng nhuận)
+        function getLunarFullString(dateStr) {
+            const d = parseMenuYmd(dateStr);
+            if (!d || typeof Solar === 'undefined') return '---';
+            try {
+                const lunar = Solar.fromYmd(d.getFullYear(), d.getMonth() + 1, d.getDate()).getLunar();
+                const lm = lunar.getMonth();
+                return `${String(lunar.getDay()).padStart(2, '0')}/${String(Math.abs(lm)).padStart(2, '0')}/${lunar.getYear()}${lm < 0 ? ' (Nhuận)' : ''} Âm`;
+            } catch {
+                return '---';
+            }
+        }
+
+        function getDayCfg(dayDiff) {
+            if (dayDiff === 0) return { label: 'HÔM NAY', icon: 'fa-solid fa-fire-flame-curved', badge: 'bg-rose-600 text-white animate-pulse', border: 'border-2 border-rose-500 shadow-md shadow-rose-100', bar: 'bg-rose-50 border-b border-rose-200' };
+            if (dayDiff === 1) return { label: 'NGÀY MAI', icon: 'fa-solid fa-bolt', badge: 'bg-orange-500 text-white', border: 'border border-orange-300 shadow-sm', bar: 'bg-orange-50 border-b border-orange-200' };
+            if (dayDiff >= 2 && dayDiff <= 3) return { label: `Còn ${dayDiff} ngày`, icon: 'fa-solid fa-clock', badge: 'bg-amber-500 text-white', border: 'border border-amber-300 shadow-sm', bar: 'bg-amber-50 border-b border-amber-200' };
+            if (dayDiff > 3 && dayDiff < 9999) return { label: `Còn ${dayDiff} ngày`, icon: 'fa-regular fa-calendar', badge: 'bg-teal-700 text-white', border: 'border border-emerald-200 shadow-sm', bar: 'bg-emerald-50 border-b border-emerald-200' };
+            return { label: 'Chưa rõ ngày', icon: 'fa-regular fa-circle-question', badge: 'bg-slate-500 text-white', border: 'border border-slate-300 shadow-sm', bar: 'bg-slate-100 border-b border-slate-200' };
+        }
+
+        function sumPartyTables(list) {
+            return list.reduce((s, m) => s + (parseInt(m.tables, 10) || 0), 0);
+        }
+
+        // Gom tiệc theo ngày; các ngày cách nhau tối đa 1 ngày gộp thành một cụm
+        function buildPartyClusters(list) {
+            const dayMap = new Map();
+            const noDate = [];
+            list.forEach(m => {
+                const d = parseMenuYmd(m.date);
+                if (!d) { noDate.push(m); return; }
+                const key = menuDateKey(d);
+                if (!dayMap.has(key)) dayMap.set(key, []);
+                dayMap.get(key).push(m);
+            });
+            const clusters = [];
+            let current = null;
+            Array.from(dayMap.keys()).sort().forEach(key => {
+                const d = parseMenuYmd(key);
+                const dayObj = { dateStr: key, parties: dayMap.get(key) };
+                if (current && Math.round((d.getTime() - current.lastDate.getTime()) / 86400000) <= 1) {
+                    current.days.push(dayObj);
+                    current.lastDate = d;
+                } else {
+                    current = { days: [dayObj], lastDate: d };
+                    clusters.push(current);
+                }
+            });
+            return { clusters, noDate };
+        }
+
+        function setMenuCardExpanded(card, expanded) {
+            card.querySelector('.party-detail').classList.toggle('hidden', !expanded);
+            card.querySelector('.party-toggle').setAttribute('aria-expanded', expanded ? 'true' : 'false');
+            card.querySelector('.party-chevron').classList.toggle('rotate-180', expanded);
+        }
+
+        function refreshToggleAllMenus() {
+            if (!toggleAllMenusBtn) return;
+            const cards = Array.from(document.querySelectorAll('#menus-container .party-card'));
+            const allOpen = cards.length > 0 && cards.every(c => !c.querySelector('.party-detail').classList.contains('hidden'));
+            toggleAllMenusBtn.innerHTML = allOpen
+                ? '<i class="fa-solid fa-compress"></i><span>Thu gọn tất cả</span>'
+                : '<i class="fa-solid fa-expand"></i><span>Mở tất cả</span>';
+        }
+
+        function createMenuCard(menu, dayDiff, changeInfo) {
+            const idKey = String(menu.id);
+            const isChanged = Boolean(changeInfo);
+            const tablesCount = parseInt(menu.tables, 10) || 0;
+            const noteRaw = String(menu.note || '').trim();
+            const phoneRaw = String(menu.phone || '').trim();
+            const phoneDigits = phoneRaw.replace(/[^0-9+]/g, '');
+
+            let dishListItems = '';
+            let dishCount = 0;
+            if (Array.isArray(menu.dishIds)) {
+                menu.dishIds.forEach((id) => {
+                    const dish = dishesList.find(d => String(d.id) === String(id));
+                    if (dish) {
+                        dishCount++;
+                        dishListItems += `<div class="text-xs text-slate-700 font-semibold leading-snug py-1 flex items-start gap-1.5 border-b border-emerald-100/70 last:border-0"><span class="text-emerald-700 font-extrabold">${dishCount}.</span><span class="flex-1">${escHtml(dish.name)}</span></div>`;
+                    }
+                });
+            }
+            const dishListHtml = dishListItems || '<div class="italic text-slate-400 text-xs">Chưa chọn món</div>';
+
+            const changedBanner = isChanged ? `
+                <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-600 text-white px-3.5 py-2 rounded-xl shadow-sm">
+                    <div class="flex items-center gap-2 text-xs font-extrabold">
+                        <i class="fa-solid fa-bell fa-shake text-emerald-200"></i>
+                        <span>TIỆC VỪA CÓ THAY ĐỔI:</span>
+                        <span class="font-semibold text-sky-100">${escHtml((changeInfo.diffs || []).join(', '))}</span>
+                    </div>
+                    <button type="button" onclick="acknowledgeMenuChange('${idKey}')" class="bg-white text-sky-700 hover:bg-sky-50 text-[11px] font-extrabold px-3 py-1 rounded-lg cursor-pointer transition shrink-0">
+                        <i class="fa-solid fa-check mr-1"></i> Đã xem
+                    </button>
+                </div>` : '';
+
+            const card = document.createElement('article');
+            card.id = `menu-card-${idKey}`;
+            card.dataset.partyId = idKey;
+            card.className = `party-card rounded-xl border overflow-hidden ${isChanged ? 'party-changed-blink' : 'border-emerald-200/80 bg-emerald-50/40'}`;
+
+            card.innerHTML = `
+                <button type="button" class="party-toggle w-full text-left px-3 py-2.5 flex items-center gap-2.5 cursor-pointer active:bg-emerald-100/50" aria-expanded="false">
+                    <div class="shrink-0 min-w-[46px] max-w-[70px] text-center">
+                        <i class="fa-solid fa-clock text-sky-700 text-[11px]"></i>
+                        <p class="text-xs font-extrabold text-sky-900 leading-tight break-words">${menu.timeparty ? escHtml(menu.timeparty) : '--:--'}</p>
+                    </div>
+                    <div class="min-w-0 flex-1">
+                        <p class="text-[10px] font-extrabold uppercase tracking-wide text-emerald-700 truncate">
+                            ${escHtml(menu.type || 'Tiệc')}
+                            ${isChanged ? '<i class="fa-solid fa-bell text-sky-600 ml-1"></i>' : ''}
+                            ${noteRaw ? '<i class="fa-solid fa-note-sticky text-teal-600 ml-1"></i>' : ''}
+                        </p>
+                        <p class="text-[15px] font-extrabold text-emerald-950 leading-snug truncate">${escHtml(menu.customer || 'Khách hàng')}</p>
+                        <p class="text-[11px] font-semibold text-slate-500 truncate"><i class="fa-solid fa-location-dot text-rose-500 mr-1"></i>${escHtml(String(menu.address || '').trim() || 'Chưa cập nhật địa chỉ')}</p>
+                    </div>
+                    <div class="shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-lg bg-emerald-800 text-white">
+                        <span class="text-base font-black leading-none">${tablesCount}</span>
+                        <span class="text-[9px] font-bold uppercase tracking-wide">bàn</span>
+                    </div>
+                    <i class="party-chevron fa-solid fa-chevron-down text-emerald-700/50 text-xs transition-transform shrink-0"></i>
+                </button>
+                <div class="party-detail hidden border-t border-emerald-100 bg-white p-3 space-y-3">
+                    ${changedBanner}
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        <div class="space-y-2">
+                            <div class="space-y-1 text-xs font-semibold text-slate-600">
+                                <div><i class="fa-solid fa-phone w-4 text-center text-emerald-600 mr-1"></i> ${phoneRaw ? `<a href="tel:${escHtml(phoneDigits)}" class="underline decoration-dotted">${escHtml(phoneRaw)}</a>` : 'Chưa có SĐT'}</div>
+                                <div><i class="fa-solid fa-users w-4 text-center text-teal-600 mr-1"></i> <b class="text-emerald-950">${tablesCount} bàn</b></div>
+                                <div><i class="fa-solid fa-location-dot w-4 text-center text-rose-500 mr-1"></i> ${escHtml(String(menu.address || '').trim() || 'Chưa cập nhật địa chỉ')}</div>
+                            </div>
+                            <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-2.5 space-y-1 text-[11px] font-bold">
+                                <div class="text-emerald-800"><i class="fa-solid fa-calendar-day mr-1"></i> ${escHtml(getSolarFullString(menu.date))}</div>
+                                <div class="text-teal-800"><i class="fa-solid fa-moon mr-1"></i> ${escHtml(getLunarFullString(menu.date))}</div>
+                                <div class="text-sky-700"><i class="fa-solid fa-clock mr-1"></i> Giờ đãi: ${menu.timeparty ? escHtml(menu.timeparty) : 'Chưa hẹn'}</div>
+                            </div>
+                        </div>
+                        <div class="bg-emerald-50/30 p-3 rounded-xl border border-emerald-100 flex flex-col">
+                            <div class="text-[10px] font-extrabold text-emerald-700/70 uppercase mb-1.5">Thực đơn chi tiết (${dishCount} món)</div>
+                            <div class="mb-auto">${dishListHtml}</div>
+                            ${noteRaw ? `<div class="mt-2.5 pt-2 border-t border-emerald-100 text-[11px] text-teal-900 bg-teal-50 px-2.5 py-1.5 rounded-lg font-medium whitespace-pre-line"><i class="fa-solid fa-note-sticky mr-1"></i> ${escHtml(noteRaw)}</div>` : ''}
+                        </div>
+                    </div>
+                    <div class="flex gap-2 pt-2 border-t border-emerald-100">
+                        <button type="button" onclick="markMenuCompleted('${idKey}')" class="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2.5 rounded-xl cursor-pointer border border-emerald-200 transition">
+                            <i class="fa-solid fa-check-double"></i> Đã Xong
+                        </button>
+                        <button type="button" onclick="editMenu('${idKey}')" class="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2.5 rounded-xl cursor-pointer border border-sky-200 transition">
+                            <i class="fa-solid fa-pen"></i> Sửa
+                        </button>
+                        <button type="button" onclick="removeMenu('${idKey}')" class="flex-1 flex items-center justify-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-2.5 rounded-xl cursor-pointer border border-rose-200 transition">
+                            <i class="fa-solid fa-trash"></i> Hủy
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            card.querySelector('.party-toggle').addEventListener('click', () => {
+                const willOpen = card.querySelector('.party-detail').classList.contains('hidden');
+                if (willOpen) expandedMenuIds.add(idKey); else expandedMenuIds.delete(idKey);
+                setMenuCardExpanded(card, willOpen);
+                refreshToggleAllMenus();
+            });
+
+            // Lần đầu thấy: tiệc hôm nay và tiệc vừa thay đổi tự mở sẵn
+            if (!seenMenuIds.has(idKey)) {
+                seenMenuIds.add(idKey);
+                if (dayDiff === 0 || isChanged) expandedMenuIds.add(idKey);
+            }
+            setMenuCardExpanded(card, expandedMenuIds.has(idKey));
+            return card;
+        }
+
+        function createMenuDayBlock(day, changedMap, today) {
+            const hasDate = !!day.dateStr;
+            const dateObj = hasDate ? parseMenuYmd(day.dateStr) : null;
+            const dayDiff = dateObj ? Math.round((dateObj.getTime() - today.getTime()) / 86400000) : 9999;
+            const cfg = getDayCfg(dayDiff);
+
+            const block = document.createElement('section');
+            block.className = `day-block bg-white rounded-2xl overflow-hidden ${cfg.border}`;
+            block.innerHTML = `
+                <div class="${cfg.bar} px-3.5 py-2.5 flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                        <p class="text-sm font-extrabold text-emerald-950 leading-tight truncate">${escHtml(hasDate ? getSolarFullString(day.dateStr) : 'Chưa rõ ngày')}</p>
+                        ${hasDate ? `<p class="text-[11px] font-semibold text-teal-800 truncate"><i class="fa-solid fa-moon mr-1"></i>${escHtml(getLunarFullString(day.dateStr))}</p>` : ''}
+                    </div>
+                    <div class="shrink-0 flex flex-col items-end gap-1">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${cfg.badge}">
+                            <i class="${cfg.icon} text-[9px]"></i><span>${cfg.label}</span>
+                        </span>
+                        <span class="text-[11px] font-bold text-emerald-900">${day.parties.length} tiệc · ${sumPartyTables(day.parties)} bàn</span>
+                    </div>
+                </div>
+                <div class="day-parties p-2 space-y-2"></div>
+            `;
+            const holder = block.querySelector('.day-parties');
+            day.parties.forEach(m => holder.appendChild(createMenuCard(m, dayDiff, changedMap[String(m.id)])));
+            return block;
+        }
+
         function renderMenus() {
             const container = document.getElementById("menus-container");
             container.innerHTML = "";
+            toggleAllMenusBtn = null;
 
             const activeMenus = getActiveUpcomingMenus();
             const countBadge = document.getElementById("active-menus-count");
@@ -1934,93 +2175,64 @@
             today.setHours(0, 0, 0, 0);
             const changedMap = getChangedMenusMap();
 
-            activeMenus.forEach(menu => {
-                let dishListItems = "";
-                if (Array.isArray(menu.dishIds)) {
-                    menu.dishIds.forEach((id, idx) => {
-                        const dish = dishesList.find(d => String(d.id) === String(id));
-                        if (dish) {
-                            dishListItems += `<div class="text-xs text-slate-700 font-semibold leading-snug py-1 flex items-start gap-1.5 border-b border-emerald-100/70 last:border-0"><span class="text-emerald-700 font-extrabold">${idx + 1}.</span><span class="flex-1">${dish.name}</span></div>`;
-                        }
-                    });
+            // Sắp theo ngày, rồi theo giờ đãi tiệc
+            const sorted = [...activeMenus].sort((a, b) => {
+                const da = String(a.date || ''), db = String(b.date || '');
+                if (da !== db) return da < db ? -1 : 1;
+                return String(a.timeparty || '99:99').localeCompare(String(b.timeparty || '99:99'));
+            });
+
+            const { clusters, noDate } = buildPartyClusters(sorted);
+            const dayCount = clusters.reduce((s, c) => s + c.days.length, 0);
+
+            const toolbar = document.createElement('div');
+            toolbar.className = 'flex items-center justify-between gap-2 px-1';
+            toolbar.innerHTML = `
+                <p class="text-[11px] font-bold text-emerald-900/70">${sorted.length} tiệc · ${dayCount} ngày · ${sumPartyTables(sorted)} bàn</p>
+                <button type="button" class="toggle-all-btn inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-emerald-200 text-[11px] font-bold text-emerald-800 cursor-pointer active:scale-95"></button>
+            `;
+            container.appendChild(toolbar);
+            toggleAllMenusBtn = toolbar.querySelector('.toggle-all-btn');
+            toggleAllMenusBtn.addEventListener('click', () => {
+                const cards = Array.from(container.querySelectorAll('.party-card'));
+                const allOpen = cards.every(c => !c.querySelector('.party-detail').classList.contains('hidden'));
+                cards.forEach(c => {
+                    if (allOpen) expandedMenuIds.delete(c.dataset.partyId); else expandedMenuIds.add(c.dataset.partyId);
+                    setMenuCardExpanded(c, !allOpen);
+                });
+                refreshToggleAllMenus();
+            });
+
+            const shortYmd = (key) => {
+                const d = parseMenuYmd(key);
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+
+            clusters.forEach(cluster => {
+                if (cluster.days.length === 1) {
+                    container.appendChild(createMenuDayBlock(cluster.days[0], changedMap, today));
+                    return;
                 }
-                const dishListHtml = dishListItems || '<div class="italic text-slate-400 text-xs">Chưa chọn món</div>';
-
-                const computedLunar = getLunarDateString(menu.date);
-                const parts = String(menu.date).split('-');
-                const partyDate = new Date(parseInt(parts[0], 10), parseInt(parts[1], 10) - 1, parseInt(parts[2], 10));
-                partyDate.setHours(0, 0, 0, 0);
-                const dayDiff = Math.round((partyDate.getTime() - today.getTime()) / (1000 * 3600 * 24));
-                const isNear = (dayDiff >= 0 && dayDiff <= 5);
-
-                const changeInfo = changedMap[String(menu.id)];
-                const isChanged = Boolean(changeInfo);
-
-                let cardStyleClass = "border-emerald-200/80 bg-white hover:border-emerald-400";
-                if (isChanged) cardStyleClass = "party-changed-blink";
-                else if (isNear) cardStyleClass = "border-emerald-400 shadow-md shadow-emerald-100 bg-emerald-50/30";
-
-                const changedBanner = isChanged
-                    ? `<div class="col-span-full flex flex-wrap items-center justify-between gap-2 bg-sky-600 text-white px-3.5 py-2 rounded-xl shadow-sm">
-                            <div class="flex items-center gap-2 text-xs font-extrabold">
-                                <i class="fa-solid fa-bell fa-shake text-emerald-200"></i>
-                                <span>TIỆC VỪA CÓ THAY ĐỔI:</span>
-                                <span class="font-semibold text-sky-100">${(changeInfo.diffs || []).join(', ')}</span>
-                            </div>
-                            <button onclick="acknowledgeMenuChange('${menu.id}')" class="bg-white text-sky-700 hover:bg-sky-50 text-[11px] font-extrabold px-3 py-1 rounded-lg cursor-pointer transition shrink-0">
-                                <i class="fa-solid fa-check mr-1"></i> Đã xem
-                            </button>
-                       </div>`
-                    : "";
-
-                const nearBadge = isNear
-                    ? `<span class="inline-flex items-center gap-1 bg-teal-700 text-white text-[10px] font-extrabold px-2.5 py-0.5 rounded-full"><i class="fa-solid fa-clock"></i> ${dayDiff === 0 ? 'HÔM NAY' : `Còn ${dayDiff} ngày`}</span>`
-                    : "";
-
-                const block = document.createElement("div");
-                block.id = `menu-card-${menu.id}`;
-                block.className = `${cardStyleClass} border rounded-2xl p-4 sm:p-5 grid grid-cols-1 md:grid-cols-12 gap-4 transition-all`;
-
-                block.innerHTML = `
-                    ${changedBanner}
-                    <div class="md:col-span-5 space-y-2">
-                        <div class="flex flex-wrap items-center gap-1.5">
-                            <span class="text-[10px] bg-emerald-700 text-white font-extrabold px-2.5 py-0.5 rounded-full uppercase">${menu.type}</span>
-                            ${nearBadge}
-                        </div>
-                        <h4 class="font-extrabold text-base text-emerald-950 leading-tight">${menu.customer}</h4>
-                        <div class="space-y-1 text-xs font-semibold text-slate-600">
-                            <div><i class="fa-solid fa-phone w-4 text-center text-emerald-600 mr-1"></i> ${menu.phone || 'Chưa có SĐT'}</div>
-                            <div><i class="fa-solid fa-users w-4 text-center text-teal-600 mr-1"></i> <b class="text-emerald-950">${menu.tables || 0} bàn</b></div>
-                            <div><i class="fa-solid fa-location-dot w-4 text-center text-rose-500 mr-1"></i> ${menu.address || 'Chưa cập nhật địa chỉ'}</div>
-                        </div>
-                        <div class="bg-emerald-50/70 border border-emerald-200/70 rounded-xl p-2.5 grid grid-cols-2 gap-1.5 text-[11px] font-bold">
-                            <div class="text-emerald-800"><i class="fa-solid fa-calendar-day mr-1"></i> ${menu.date}</div>
-                            <div class="text-teal-800"><i class="fa-solid fa-moon mr-1"></i> ${computedLunar} Âm</div>
-                            <div class="text-sky-700 col-span-2"><i class="fa-solid fa-clock mr-1"></i> Giờ đãi: ${menu.timeparty || 'Chưa hẹn'}</div>
-                        </div>
-                    </div>
-
-                    <div class="md:col-span-5 bg-emerald-50/30 p-3.5 rounded-xl border border-emerald-100 flex flex-col">
-                        <div class="text-[10px] font-extrabold text-emerald-700/70 uppercase mb-1.5">Thực đơn chi tiết</div>
-                        <div class="mb-auto">${dishListHtml}</div>
-                        ${menu.note ? `<div class="mt-2.5 pt-2 border-t border-emerald-100 text-[11px] text-teal-900 bg-teal-50 px-2.5 py-1.5 rounded-lg font-medium"><i class="fa-solid fa-note-sticky mr-1"></i> ${menu.note}</div>` : ''}
-                    </div>
-
-                    <div class="md:col-span-2 flex md:flex-col justify-end md:justify-center gap-2 pt-2 md:pt-0 border-t md:border-t-0 border-emerald-100">
-                        <button onclick="markMenuCompleted('${menu.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 text-xs font-bold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 px-3 py-2.5 rounded-xl cursor-pointer border border-emerald-200 transition">
-                            <i class="fa-solid fa-check-double"></i> Đã Xong
-                        </button>
-                        <button onclick="editMenu('${menu.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 text-xs font-bold text-sky-700 bg-sky-50 hover:bg-sky-100 px-3 py-2.5 rounded-xl cursor-pointer border border-sky-200 transition">
-                            <i class="fa-solid fa-pen"></i> Sửa
-                        </button>
-                        <button onclick="removeMenu('${menu.id}')" class="flex-1 md:flex-none flex items-center justify-center gap-1.5 text-xs font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 px-3 py-2.5 rounded-xl cursor-pointer border border-rose-200 transition">
-                            <i class="fa-solid fa-trash"></i> Hủy
-                        </button>
+                const all = cluster.days.flatMap(d => d.parties);
+                const wrap = document.createElement('div');
+                wrap.className = 'rounded-3xl border-2 border-dashed border-emerald-400/70 bg-emerald-50/50 p-2 space-y-2';
+                wrap.innerHTML = `
+                    <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5 px-2 pt-1">
+                        <p class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-900">
+                            <i class="fa-solid fa-link text-emerald-600 mr-1"></i>${cluster.days.length} ngày liền · ${shortYmd(cluster.days[0].dateStr)} → ${shortYmd(cluster.days[cluster.days.length - 1].dateStr)}
+                        </p>
+                        <p class="text-[11px] font-bold text-emerald-800 shrink-0">${all.length} tiệc · ${sumPartyTables(all)} bàn</p>
                     </div>
                 `;
-                container.appendChild(block);
+                cluster.days.forEach(day => wrap.appendChild(createMenuDayBlock(day, changedMap, today)));
+                container.appendChild(wrap);
             });
+
+            if (noDate.length > 0) {
+                container.appendChild(createMenuDayBlock({ dateStr: '', parties: noDate }, changedMap, today));
+            }
+
+            refreshToggleAllMenus();
         }
 
         function editMenu(id) {
