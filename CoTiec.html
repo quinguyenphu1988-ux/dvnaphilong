@@ -1544,6 +1544,184 @@
                 };
             }
 
+            // Ghi nhớ trạng thái mở/thu gọn của từng tiệc để không bị mất khi tự làm mới
+            const expandedPartyIds = new Set();
+            const seenPartyIds = new Set();
+
+            function toDateKey(d) {
+                return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+            }
+
+            // Gom tiệc theo ngày, rồi gom các ngày liền kề (cách nhau tối đa 1 ngày) thành một cụm
+            function buildDayClusters(list) {
+                const dayMap = new Map();
+                const noDate = [];
+                list.forEach((m) => {
+                    const d = parseLocalDate(m.date);
+                    if (!d) { noDate.push(m); return; }
+                    const key = toDateKey(d);
+                    if (!dayMap.has(key)) dayMap.set(key, []);
+                    dayMap.get(key).push(m);
+                });
+
+                const clusters = [];
+                let current = null;
+                Array.from(dayMap.keys()).sort().forEach((key) => {
+                    const d = parseLocalDate(key);
+                    const dayObj = { dateStr: key, parties: dayMap.get(key) };
+                    if (current && Math.round((d.getTime() - current.lastDate.getTime()) / 86400000) <= 1) {
+                        current.days.push(dayObj);
+                        current.lastDate = d;
+                    } else {
+                        current = { days: [dayObj], lastDate: d };
+                        clusters.push(current);
+                    }
+                });
+                return { clusters, noDate };
+            }
+
+            function sumTables(parties) {
+                return parties.reduce((s, m) => s + (parseInt(m.tables, 10) || 0), 0);
+            }
+
+            function setCardExpanded(card, expanded) {
+                card.querySelector('.party-detail').classList.toggle('hidden', !expanded);
+                card.querySelector('.party-toggle').setAttribute('aria-expanded', expanded ? 'true' : 'false');
+                card.querySelector('.party-chevron').classList.toggle('rotate-180', expanded);
+            }
+
+            function createPartyCard(menu, dayDiff) {
+                const shortDate = formatShortDate(menu.date);
+                const timeRaw = menu.timeparty ? escapeHtml(menu.timeparty) : '--:--';
+                const tablesCount = parseInt(menu.tables, 10) || 0;
+                const customerName = escapeHtml(menu.customer || 'Khách hàng');
+                const partyType = escapeHtml(menu.type || 'Tiệc');
+                const addressSafe = escapeHtml(String(menu.address || '').trim());
+                const noteRaw = String(menu.note || '').trim();
+                const resolvedDishes = resolveMenuDishes(menu.dishIds);
+                const partyRefText = `${menu.type || 'Tiệc'} — ${menu.customer || 'Khách'}${shortDate ? ' (' + shortDate + ')' : ''}`;
+
+                const dishesHtml = resolvedDishes.length > 0
+                    ? resolvedDishes.map((dish, idx) => `
+                        <li class="flex items-start gap-2.5 py-1.5 border-b border-forest/10 last:border-0">
+                            <span class="w-5 h-5 rounded-full bg-forest text-gold-bright text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
+                            <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${escapeHtml(dish.name)}</span>
+                        </li>
+                    `).join('')
+                    : `<li class="text-xs italic text-slate-400 py-1">Chưa cập nhật danh sách món ăn.</li>`;
+
+                const noteHtml = noteRaw ? `
+                    <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-start gap-2.5">
+                        <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
+                        <div class="min-w-0">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Lưu ý quan trọng</p>
+                            <p class="text-xs sm:text-sm font-semibold text-amber-950 mt-0.5 leading-relaxed whitespace-pre-line">${escapeHtml(noteRaw)}</p>
+                        </div>
+                    </div>
+                ` : '';
+
+                const card = document.createElement('article');
+                card.className = 'party-card bg-jadebg/70 rounded-xl border border-forest/15 overflow-hidden';
+                card.dataset.partyId = String(menu.id);
+
+                card.innerHTML = `
+                    <button type="button" class="party-toggle w-full text-left px-3 py-2.5 flex items-center gap-2.5 cursor-pointer active:bg-forest/5" aria-expanded="false">
+                        <div class="shrink-0 min-w-[46px] max-w-[70px] text-center">
+                            <i class="fa-solid fa-clock text-sky-700 text-[11px]"></i>
+                            <p class="text-xs font-extrabold text-sky-900 leading-tight break-words">${timeRaw}</p>
+                        </div>
+                        <div class="min-w-0 flex-1">
+                            <p class="text-[10px] font-extrabold uppercase tracking-wide text-gold truncate">
+                                ${partyType}${noteRaw ? ' <i class="fa-solid fa-triangle-exclamation text-amber-600 ml-1"></i>' : ''}
+                            </p>
+                            <p class="font-serif text-[15px] font-bold text-forest leading-snug truncate">${customerName}</p>
+                            <p class="text-[11px] text-slate-500 truncate"><i class="fa-solid fa-location-dot text-forest/70 mr-1"></i>${addressSafe || 'Chưa cập nhật địa chỉ'}</p>
+                        </div>
+                        <div class="shrink-0 flex flex-col items-center justify-center px-2.5 py-1 rounded-lg bg-deepwater text-white border border-gold/50">
+                            <span class="text-base font-black text-gold-bright leading-none">${tablesCount}</span>
+                            <span class="text-[9px] font-bold uppercase tracking-wide">bàn</span>
+                        </div>
+                        <i class="party-chevron fa-solid fa-chevron-down text-forest/50 text-xs transition-transform shrink-0"></i>
+                    </button>
+                    <div class="party-detail hidden border-t border-forest/10 bg-white p-3 space-y-3">
+                        <div class="bg-jadebg/75 rounded-2xl p-3 border border-forest/15">
+                            <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest flex items-center gap-1.5 mb-1.5">
+                                <i class="fa-solid fa-bowl-food text-gold"></i>
+                                <span>Thực đơn món ăn (${resolvedDishes.length} món)</span>
+                            </h3>
+                            <ol class="divide-y divide-forest/10">${dishesHtml}</ol>
+                        </div>
+                        ${noteHtml}
+                        <button type="button" class="discuss-party-btn w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gold-soft hover:bg-gold text-forest hover:text-forest-dark border border-gold/50 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer">
+                            <i class="fa-regular fa-comment-dots"></i>
+                            <span>Trao đổi tiệc này</span>
+                        </button>
+                    </div>
+                `;
+
+                card.querySelector('.party-toggle').addEventListener('click', () => {
+                    const willOpen = card.querySelector('.party-detail').classList.contains('hidden');
+                    if (willOpen) expandedPartyIds.add(String(menu.id)); else expandedPartyIds.delete(String(menu.id));
+                    setCardExpanded(card, willOpen);
+                    refreshToggleAllLabel();
+                });
+                card.querySelector('.discuss-party-btn').addEventListener('click', () => {
+                    openChatWithParty(partyRefText);
+                });
+
+                // Tiệc hôm nay tự mở lần đầu; sau đó giữ nguyên theo lựa chọn của người xem
+                const idKey = String(menu.id);
+                if (!seenPartyIds.has(idKey)) {
+                    seenPartyIds.add(idKey);
+                    if (dayDiff === 0) expandedPartyIds.add(idKey);
+                }
+                setCardExpanded(card, expandedPartyIds.has(idKey));
+                return card;
+            }
+
+            function createDayBlock(day) {
+                const hasDate = !!day.dateStr;
+                const dayDiff = hasDate ? getDayDiffFromToday(day.dateStr) : 9999;
+                const cfg = hasDate ? getCountdownBadgeConfig(dayDiff) : {
+                    label: 'Chưa rõ ngày',
+                    icon: 'fa-regular fa-circle-question',
+                    badgeClass: 'bg-slate-500 text-white',
+                    cardBorderClass: 'border border-slate-300 shadow-sm',
+                    topBarClass: 'bg-slate-100 border-b border-slate-200',
+                };
+                const count = day.parties.length;
+                const block = document.createElement('section');
+                block.className = `day-block bg-white rounded-2xl overflow-hidden ${cfg.cardBorderClass}`;
+                block.innerHTML = `
+                    <div class="${cfg.topBarClass} px-3.5 py-2.5 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <p class="text-sm font-extrabold text-forest leading-tight truncate">${escapeHtml(formatSolarDateWithWeekday(day.dateStr))}</p>
+                            ${hasDate ? `<p class="text-[11px] font-semibold text-deepwater/80 truncate"><i class="fa-solid fa-moon text-gold mr-1"></i>${escapeHtml(getLunarDateString(day.dateStr))}</p>` : ''}
+                        </div>
+                        <div class="shrink-0 flex flex-col items-end gap-1">
+                            <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${cfg.badgeClass}">
+                                <i class="${cfg.icon} text-[9px]"></i><span>${cfg.label}</span>
+                            </span>
+                            <span class="text-[11px] font-bold text-forest">${count} tiệc · ${sumTables(day.parties)} bàn</span>
+                        </div>
+                    </div>
+                    <div class="day-parties p-2 space-y-2"></div>
+                `;
+                const holder = block.querySelector('.day-parties');
+                day.parties.forEach((m) => holder.appendChild(createPartyCard(m, dayDiff)));
+                return block;
+            }
+
+            let toggleAllBtnEl = null;
+            function refreshToggleAllLabel() {
+                if (!toggleAllBtnEl) return;
+                const cards = partiesListEl.querySelectorAll('.party-card');
+                const allOpen = cards.length > 0 && Array.from(cards).every((c) => !c.querySelector('.party-detail').classList.contains('hidden'));
+                toggleAllBtnEl.innerHTML = allOpen
+                    ? '<i class="fa-solid fa-compress"></i><span>Thu gọn tất cả</span>'
+                    : '<i class="fa-solid fa-expand"></i><span>Mở tất cả</span>';
+            }
+
             function renderPartiesList() {
                 const filtered = activeMenus.filter((menu) => {
                     const diff = getDayDiffFromToday(menu.date);
@@ -1560,6 +1738,7 @@
                 });
 
                 partiesListEl.innerHTML = '';
+                toggleAllBtnEl = null;
 
                 if (filtered.length === 0) {
                     emptyState.classList.remove('hidden');
@@ -1574,131 +1753,58 @@
 
                 emptyState.classList.add('hidden');
 
-                filtered.forEach((menu, index) => {
-                    const dayDiff = getDayDiffFromToday(menu.date);
-                    const cfg = getCountdownBadgeConfig(dayDiff);
-                    const solarLabel = formatSolarDateWithWeekday(menu.date);
-                    const shortDate = formatShortDate(menu.date);
-                    const lunarLabel = getLunarDateString(menu.date);
-                    const timeLabel = menu.timeparty ? escapeHtml(menu.timeparty) : 'Chưa hẹn giờ';
-                    const tablesCount = parseInt(menu.tables, 10) || 0;
-                    const customerName = escapeHtml(menu.customer || 'Khách hàng');
-                    const partyType = escapeHtml(menu.type || 'Tiệc');
-                    const addressSafe = escapeHtml(String(menu.address || '').trim());
-                    const noteRaw = String(menu.note || '').trim();
-                    const resolvedDishes = resolveMenuDishes(menu.dishIds);
+                const { clusters, noDate } = buildDayClusters(filtered);
 
-                    const partyRefText = `${menu.type || 'Tiệc'} — ${menu.customer || 'Khách'}${shortDate ? ' (' + shortDate + ')' : ''}`;
+                // Thanh công cụ: tổng quan + nút mở/thu gọn tất cả
+                const toolbar = document.createElement('div');
+                toolbar.className = 'flex items-center justify-between gap-2 px-1';
+                const dayCount = clusters.reduce((s, c) => s + c.days.length, 0);
+                toolbar.innerHTML = `
+                    <p class="text-[11px] font-bold text-forest/70">${filtered.length} tiệc · ${dayCount} ngày · ${sumTables(filtered)} bàn</p>
+                    <button type="button" id="toggle-all-btn" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-white border border-forest/15 text-[11px] font-bold text-forest cursor-pointer active:scale-95"></button>
+                `;
+                partiesListEl.appendChild(toolbar);
+                toggleAllBtnEl = toolbar.querySelector('#toggle-all-btn');
+                toggleAllBtnEl.addEventListener('click', () => {
+                    const cards = Array.from(partiesListEl.querySelectorAll('.party-card'));
+                    const allOpen = cards.every((c) => !c.querySelector('.party-detail').classList.contains('hidden'));
+                    cards.forEach((c) => {
+                        const id = c.dataset.partyId;
+                        if (allOpen) expandedPartyIds.delete(id); else expandedPartyIds.add(id);
+                        setCardExpanded(c, !allOpen);
+                    });
+                    refreshToggleAllLabel();
+                });
 
-                    const dishesHtml = resolvedDishes.length > 0
-                        ? resolvedDishes.map((dish, idx) => `
-                            <li class="flex items-start gap-2.5 py-1.5 border-b border-forest/10 last:border-0">
-                                <span class="w-5 h-5 rounded-full bg-forest text-gold-bright text-[11px] font-extrabold flex items-center justify-center shrink-0 mt-0.5">${idx + 1}</span>
-                                <span class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug">${escapeHtml(dish.name)}</span>
-                            </li>
-                        `).join('')
-                        : `<li class="text-xs italic text-slate-400 py-1">Chưa cập nhật danh sách món ăn.</li>`;
-
-                    const noteHtml = noteRaw ? `
-                        <div class="bg-amber-50 border border-amber-300 rounded-xl p-3 flex items-start gap-2.5">
-                            <i class="fa-solid fa-triangle-exclamation text-amber-600 text-sm mt-0.5 shrink-0"></i>
-                            <div class="min-w-0">
-                                <p class="text-[11px] font-extrabold uppercase tracking-wider text-amber-800">Lưu ý quan trọng</p>
-                                <p class="text-xs sm:text-sm font-semibold text-amber-950 mt-0.5 leading-relaxed whitespace-pre-line">${escapeHtml(noteRaw)}</p>
-                            </div>
-                        </div>
-                    ` : '';
-
-                    const card = document.createElement('article');
-                    card.className = `party-card-anim bg-white rounded-2xl overflow-hidden ${cfg.cardBorderClass}`;
-                    card.style.animationDelay = `${Math.min(index * 30, 180)}ms`;
-
-                    card.innerHTML = `
-                        <div class="${cfg.topBarClass} px-4 py-3 flex items-center justify-between gap-2 flex-wrap">
-                            <div class="flex items-center gap-2 flex-wrap">
-                                <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-extrabold uppercase tracking-wide ${cfg.badgeClass}">
-                                    <i class="${cfg.icon} text-[10px]"></i>
-                                    <span>${cfg.label}</span>
-                                </span>
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-white/90 border border-forest/15 text-forest text-[11px] font-extrabold uppercase tracking-wide">
-                                    ${partyType}
-                                </span>
-                            </div>
-
-                            <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-deepwater text-white border border-gold/50 shadow-sm">
-                                <i class="fa-solid fa-utensils text-gold-bright text-xs"></i>
-                                <span class="text-sm sm:text-base font-black text-gold-bright leading-none">${tablesCount}</span>
-                                <span class="text-[11px] font-bold uppercase tracking-wide">bàn</span>
-                            </div>
-                        </div>
-
-                        <div class="p-4 space-y-3.5">
-                            <div class="flex items-start justify-between gap-2.5">
-                                <div class="min-w-0">
-                                    <p class="text-[10px] font-bold uppercase tracking-wider text-slate-400">Khách hàng</p>
-                                    <h2 class="font-serif text-lg sm:text-xl font-bold text-forest leading-snug mt-0.5 break-words">${customerName}</h2>
-                                </div>
-                                <button
-                                    type="button"
-                                    class="discuss-party-btn shrink-0 inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-gold-soft hover:bg-gold text-forest hover:text-forest-dark border border-gold/50 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer"
-                                >
-                                    <i class="fa-regular fa-comment-dots"></i>
-                                    <span>Trao đổi tiệc này</span>
-                                </button>
-                            </div>
-
-                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
-                                    <i class="fa-solid fa-calendar-day text-jade text-sm shrink-0"></i>
-                                    <div class="min-w-0">
-                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Dương lịch</p>
-                                        <p class="text-xs sm:text-[13px] font-bold text-forest truncate">${solarLabel}</p>
-                                    </div>
-                                </div>
-                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
-                                    <i class="fa-solid fa-moon text-gold text-sm shrink-0"></i>
-                                    <div class="min-w-0">
-                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Âm lịch</p>
-                                        <p class="text-xs sm:text-[13px] font-bold text-deepwater truncate">${lunarLabel}</p>
-                                    </div>
-                                </div>
-                                <div class="bg-jadebg rounded-xl px-3 py-2 border border-forest/10 flex items-center gap-2.5">
-                                    <i class="fa-solid fa-clock text-sky-700 text-sm shrink-0"></i>
-                                    <div class="min-w-0">
-                                        <p class="text-[10px] font-bold text-slate-400 uppercase">Giờ đãi tiệc</p>
-                                        <p class="text-xs sm:text-[13px] font-bold text-sky-900 truncate">${timeLabel}</p>
-                                    </div>
-                                </div>
-                            </div>
-
-                            <div class="flex items-start gap-2.5 bg-slate-50 rounded-xl p-2.5 border border-slate-200/80">
-                                <i class="fa-solid fa-location-dot text-forest text-sm mt-0.5 shrink-0"></i>
-                                <div class="min-w-0">
-                                    <p class="text-[10px] font-bold uppercase text-slate-400">Địa chỉ tiệc</p>
-                                    <p class="text-xs sm:text-sm font-semibold text-slate-800 leading-snug break-words">
-                                        ${addressSafe || '<span class="italic text-slate-400 font-normal">Chưa cập nhật địa chỉ</span>'}
-                                    </p>
-                                </div>
-                            </div>
-
-                            <div class="bg-jadebg/75 rounded-2xl p-3.5 border border-forest/15">
-                                <h3 class="text-xs font-extrabold uppercase tracking-wider text-forest flex items-center gap-1.5 mb-2">
-                                    <i class="fa-solid fa-bowl-food text-gold"></i>
-                                    <span>Thực đơn món ăn (${resolvedDishes.length} món)</span>
-                                </h3>
-                                <ol class="divide-y divide-forest/10">${dishesHtml}</ol>
-                            </div>
-
-                            ${noteHtml}
+                clusters.forEach((cluster) => {
+                    if (cluster.days.length === 1) {
+                        partiesListEl.appendChild(createDayBlock(cluster.days[0]));
+                        return;
+                    }
+                    // Cụm nhiều ngày liền kề: gói chung trong một khung để dễ nhìn
+                    const allParties = cluster.days.flatMap((d) => d.parties);
+                    const first = cluster.days[0].dateStr;
+                    const last = cluster.days[cluster.days.length - 1].dateStr;
+                    const wrap = document.createElement('div');
+                    wrap.className = 'rounded-3xl border-2 border-dashed border-gold/60 bg-gold-soft/40 p-2 space-y-2';
+                    wrap.innerHTML = `
+                        <div class="flex items-center justify-between gap-2 px-2 pt-1">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wide text-forest truncate">
+                                <i class="fa-solid fa-link text-gold mr-1"></i>${cluster.days.length} ngày liền · ${formatShortDate(first)} → ${formatShortDate(last)}
+                            </p>
+                            <p class="text-[11px] font-bold text-forest/80 shrink-0">${allParties.length} tiệc · ${sumTables(allParties)} bàn</p>
                         </div>
                     `;
-
-                    card.querySelector('.discuss-party-btn').addEventListener('click', () => {
-                        openChatWithParty(partyRefText);
-                    });
-
-                    partiesListEl.appendChild(card);
+                    cluster.days.forEach((day) => wrap.appendChild(createDayBlock(day)));
+                    partiesListEl.appendChild(wrap);
                 });
+
+                if (noDate.length > 0) {
+                    const block = createDayBlock({ dateStr: '', parties: noDate });
+                    partiesListEl.appendChild(block);
+                }
+
+                refreshToggleAllLabel();
             }
 
             // ==================== 10. TAB 2 - TRÒ CHUYỆN NỘI BỘ & TELEGRAM ====================
