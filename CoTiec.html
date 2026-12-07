@@ -275,6 +275,28 @@
                 </div>
             </section>
 
+            <!-- NHẮC ĐI CHỢ / ĐẶT NGUYÊN LIỆU -->
+            <section id="shop-reminder-card" aria-label="Nhắc đi chợ và đặt nguyên liệu" class="bg-white rounded-2xl border border-amber-500/30 shadow-sm overflow-hidden">
+                <div class="px-3.5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
+                    <i class="fa-solid fa-basket-shopping text-amber-600"></i>
+                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-800 truncate">Nhắc đi chợ · đặt nguyên liệu</h2>
+                    <span id="shop-reminder-count" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center">0</span>
+                </div>
+                <div id="shop-reminder-list" class="p-2.5 space-y-2"></div>
+                <div class="px-3.5 pb-2.5 flex flex-wrap items-center justify-between gap-2">
+                    <p class="text-[10px] text-slate-400">Ngày chuẩn bị = 1 ngày trước ngày đãi. Cần có đủ nguyên liệu trước ngày chuẩn bị.</p>
+                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
+                        Đi chợ trước ngày chuẩn bị
+                        <select id="shop-lead-select" onchange="setShopLeadFromUI(this.value)" class="bg-jadebg border border-forest/20 rounded-lg px-2 py-1 text-xs font-bold text-forest focus:outline-none">
+                            <option value="1">1 ngày</option>
+                            <option value="2">2 ngày</option>
+                            <option value="3">3 ngày</option>
+                            <option value="4">4 ngày</option>
+                        </select>
+                    </label>
+                </div>
+            </section>
+
             <!-- 3 THẺ THỐNG KÊ NHANH -->
             <section aria-label="Thống kê lịch tiệc" class="grid grid-cols-3 gap-2.5 sm:gap-3.5">
                 <div class="bg-white rounded-2xl p-3 sm:p-4 border border-forest/10 shadow-sm flex flex-col justify-between">
@@ -1070,6 +1092,137 @@
                 }
             };
 
+            // ===== NHẮC ĐI CHỢ / ĐẶT NGUYÊN LIỆU TRƯỚC NGÀY CHUẨN BỊ =====
+            // Ngày chuẩn bị = 1 ngày trước ngày đãi. Ngày đi chợ = trước ngày chuẩn bị N ngày (mặc định 1, chỉnh được 1-4).
+            function getShopLeadDays() {
+                let v = 1;
+                try {
+                    const raw = window.localStorage.getItem('phi_long_shop_lead_days');
+                    if (raw !== null) v = parseInt(raw, 10);
+                } catch (e) { /* bỏ qua */ }
+                return (isNaN(v) || v < 1 || v > 4) ? 1 : v;
+            }
+
+            function shopDayKey(d) {
+                return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+            }
+
+            function shopShortDM(d) {
+                return `${d.getDate()}/${d.getMonth() + 1}`;
+            }
+
+            function getShoppingReminders(menus) {
+                const lead = getShopLeadDays();
+                const today = new Date();
+                today.setHours(0, 0, 0, 0);
+                const DAY = 86400000;
+                const order = { overdue: 0, today: 1, soon: 2 };
+                const out = [];
+                (menus || []).forEach((m) => {
+                    if (!m || m.status === 'completed') return;
+                    const party = parseLocalDate(m.date);
+                    if (!party) return;
+                    const prep = new Date(party.getFullYear(), party.getMonth(), party.getDate() - 1);
+                    const shop = new Date(party.getFullYear(), party.getMonth(), party.getDate() - 1 - lead);
+                    const toPrep = Math.round((prep.getTime() - today.getTime()) / DAY);
+                    const toShop = Math.round((shop.getTime() - today.getTime()) / DAY);
+                    if (toPrep < 0) return; // ngày chuẩn bị đã qua
+                    let stage = null;
+                    if (toShop < 0) stage = 'overdue';      // đã quá ngày đi chợ nhưng chưa tới ngày chuẩn bị
+                    else if (toShop === 0) stage = 'today'; // hôm nay đi chợ
+                    else if (toShop === 1) stage = 'soon';  // mai đi chợ (báo trước)
+                    if (!stage) return;
+                    out.push({ menu: m, party, prep, shop, toPrep, toShop, stage });
+                });
+                out.sort((a, b) => (order[a.stage] - order[b.stage]) || (a.shop - b.shop) || (a.party - b.party));
+                return out;
+            }
+
+            function describeShoppingItem(it) {
+                if (it.stage === 'soon') return { badge: 'Ngày mai', hint: 'Mai đi chợ — hãy lên danh sách và đặt hàng trước nếu cần.' };
+                if (it.stage === 'today') return { badge: 'Hôm nay', hint: 'Hôm nay đi chợ / đặt nguyên liệu cho đủ trước ngày chuẩn bị.' };
+                if (it.toPrep === 0) return { badge: 'Gấp', hint: 'Hôm nay là ngày chuẩn bị nấu — kiểm tra đã đủ nguyên liệu chưa.' };
+                return { badge: 'Quá hạn', hint: `Đã qua ngày đi chợ — cần mua/đặt ngay, còn ${it.toPrep} ngày tới ngày chuẩn bị.` };
+            }
+
+            // Trả về các nhắc nhở CHƯA báo hôm nay (mỗi tiệc, mỗi giai đoạn chỉ báo 1 lần/ngày trên mỗi thiết bị)
+            function takePendingShoppingNotices(items) {
+                const todayKey = shopDayKey(new Date());
+                let store = {};
+                try { store = JSON.parse(window.localStorage.getItem('phi_long_shop_notified') || '{}') || {}; } catch (e) { store = {}; }
+                const mem = window.__shopNotified || {};
+                const fresh = {};
+                Object.keys(store).concat(Object.keys(mem)).forEach((k) => { if (k.endsWith('|' + todayKey)) fresh[k] = true; });
+                const pending = items.filter((it) => !fresh[`${it.menu.id}|${it.stage}|${todayKey}`]);
+                pending.forEach((it) => { fresh[`${it.menu.id}|${it.stage}|${todayKey}`] = true; });
+                window.__shopNotified = fresh;
+                try { window.localStorage.setItem('phi_long_shop_notified', JSON.stringify(fresh)); } catch (e) { /* bỏ qua */ }
+                return pending;
+            }
+
+            function buildShoppingSummary(items, sep) {
+                const groups = { overdue: [], today: [], soon: [] };
+                items.forEach((it) => {
+                    const tables = parseInt(it.menu.tables, 10) || 0;
+                    groups[it.stage].push(`${it.menu.customer || 'Khách'} (${tables} bàn, chuẩn bị ${shopShortDM(it.prep)})`);
+                });
+                const parts = [];
+                if (groups.overdue.length) parts.push('⚠️ Quá hạn đi chợ: ' + groups.overdue.join(', '));
+                if (groups.today.length) parts.push('🛒 Hôm nay đi chợ: ' + groups.today.join(', '));
+                if (groups.soon.length) parts.push('⏰ Ngày mai đi chợ: ' + groups.soon.join(', '));
+                return parts.join(sep);
+            }
+
+            function renderShoppingReminderCard() {
+                const listEl = document.getElementById('shop-reminder-list');
+                if (!listEl) return;
+                const sel = document.getElementById('shop-lead-select');
+                if (sel) sel.value = String(getShopLeadDays());
+                const items = getShoppingReminders(activeMenus);
+                const countEl = document.getElementById('shop-reminder-count');
+                if (countEl) {
+                    countEl.textContent = String(items.length);
+                    countEl.classList.toggle('hidden', items.length === 0);
+                }
+                if (items.length === 0) {
+                    listEl.innerHTML = '<p class="text-xs italic text-slate-400 px-1 py-1">Chưa có tiệc nào cần đi chợ hôm nay hoặc ngày mai.</p>';
+                    return;
+                }
+                const styles = {
+                    overdue: { box: 'border-rose-300 bg-rose-50', badge: 'bg-rose-600 text-white' },
+                    today: { box: 'border-amber-300 bg-amber-50', badge: 'bg-amber-500 text-white' },
+                    soon: { box: 'border-sky-200 bg-sky-50', badge: 'bg-sky-600 text-white' }
+                };
+                listEl.innerHTML = items.map((it) => {
+                    const st = styles[it.stage];
+                    const info = describeShoppingItem(it);
+                    const tables = parseInt(it.menu.tables, 10) || 0;
+                    return `
+                        <div class="rounded-xl border ${st.box} p-2.5 flex items-start gap-2.5">
+                            <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badge}">${escapeHtml(info.badge)}</span>
+                            <div class="min-w-0 flex-1">
+                                <p class="text-xs font-extrabold text-forest leading-snug">${escapeHtml(it.menu.type || 'Tiệc')} — ${escapeHtml(it.menu.customer || 'Khách hàng')}</p>
+                                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${tables} bàn · Đi chợ ${shopShortDM(it.shop)} · Chuẩn bị ${shopShortDM(it.prep)} · Đãi ${shopShortDM(it.party)}</p>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(info.hint)}</p>
+                            </div>
+                        </div>`;
+                }).join('');
+            }
+
+            function refreshShoppingReminders() {
+                renderShoppingReminderCard();
+                if (!notifEnabled) return; // chuông tắt: vẫn hiện thẻ nhắc nhưng không phát chuông/thông báo
+                const items = getShoppingReminders(activeMenus);
+                const pending = takePendingShoppingNotices(items);
+                if (pending.length === 0) return;
+                triggerAppNotification('🛒 Nhắc đi chợ - đặt nguyên liệu', buildShoppingSummary(pending, ' | '));
+            }
+
+            window.setShopLeadFromUI = function (v) {
+                safeSetStorage('phi_long_shop_lead_days', String(parseInt(v, 10) || 1));
+                refreshShoppingReminders();
+            };
+
             // ==================== 7. ĐỒNG HỒ SỐ & LỊCH THÁNG ÂM - DƯƠNG ====================
             function getVietnameseCanChiYear(lunarYear) {
                 const can = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
@@ -1113,6 +1266,45 @@
                 const info = getLunarDetails(d.getFullYear(), d.getMonth() + 1, d.getDate());
                 if (!info.loaded) return '---';
                 return `${String(info.day).padStart(2, '0')}/${String(info.month).padStart(2, '0')}${info.isLeap ? ' (Nhuận)' : ''} Âm`;
+            }
+
+            // ===== NGÀY CHUẨN BỊ - NGÀY ĐÃI: hiển thị dạng khoảng ngày (vd 9-10/12/2026 | 1-2/11 Âm) =====
+            function getPartyPrepDate(d) {
+                return new Date(d.getFullYear(), d.getMonth(), d.getDate() - 1);
+            }
+
+            function getSolarRangeString(dateStr, withWeekday) {
+                const b = parseLocalDate(dateStr);
+                if (!b) return dateStr || 'Chưa rõ ngày';
+                const a = getPartyPrepDate(b);
+                const ad = a.getDate(), am = a.getMonth() + 1, ay = a.getFullYear();
+                const bd = b.getDate(), bm = b.getMonth() + 1, by = b.getFullYear();
+                let range;
+                if (ay !== by) range = `${ad}/${am}/${ay}-${bd}/${bm}/${by}`;
+                else if (am !== bm) range = `${ad}/${am}-${bd}/${bm}/${by}`;
+                else range = `${ad}-${bd}/${bm}/${by}`;
+                if (!withWeekday) return range;
+                const wd = ['Chủ Nhật', 'Thứ 2', 'Thứ 3', 'Thứ 4', 'Thứ 5', 'Thứ 6', 'Thứ 7'];
+                return `${wd[a.getDay()]}-${wd[b.getDay()]}, ${range}`;
+            }
+
+            function getLunarRangeString(dateStr) {
+                const b = parseLocalDate(dateStr);
+                if (!b || typeof window.Solar === 'undefined') return '---';
+                try {
+                    const a = getPartyPrepDate(b);
+                    const conv = (dt) => {
+                        const l = window.Solar.fromYmd(dt.getFullYear(), dt.getMonth() + 1, dt.getDate()).getLunar();
+                        const m = l.getMonth();
+                        return { d: l.getDay(), m: Math.abs(m), leap: m < 0 };
+                    };
+                    const la = conv(a), lb = conv(b);
+                    const leapTxt = (x) => (x.leap ? ' (Nhuận)' : '');
+                    if (la.m === lb.m && la.leap === lb.leap) return `${la.d}-${lb.d}/${lb.m}${leapTxt(lb)} Âm`;
+                    return `${la.d}/${la.m}${leapTxt(la)}-${lb.d}/${lb.m}${leapTxt(lb)} Âm`;
+                } catch (e) {
+                    return '---';
+                }
             }
 
             let lastClockDateKey = '';
@@ -1433,6 +1625,7 @@
 
                     updateSummaryStats();
                     renderPartiesList();
+                    refreshShoppingReminders();
                     if (calendarModal.classList.contains('show')) {
                         renderMonthCalendar();
                     }
@@ -1611,10 +1804,10 @@
                 lines.push(`🎉 THÔNG TIN TIỆC${menu.type ? ' ' + String(menu.type).toUpperCase() : ''}`);
                 lines.push(`👤 Khách hàng: ${menu.customer || 'Chưa rõ'}`);
                 if (d) {
-                    lines.push(`📅 Ngày: ${formatSolarDateWithWeekday(menu.date)}`);
+                    lines.push(`📅 Ngày (chuẩn bị - đãi): ${getSolarRangeString(menu.date, true)}`);
                     const info = getLunarDetails(d.getFullYear(), d.getMonth() + 1, d.getDate());
                     if (info.loaded) {
-                        lines.push(`🌙 Âm lịch: ${String(info.day).padStart(2, '0')}/${String(info.month).padStart(2, '0')}${info.isLeap ? ' (Nhuận)' : ''}${info.canChi ? ' • Năm ' + info.canChi : ''}`);
+                        lines.push(`🌙 Âm lịch: ${getLunarRangeString(menu.date)}${info.canChi ? ' • Năm ' + info.canChi : ''}`);
                     }
                 } else {
                     lines.push(`📅 Ngày: ${menu.date || 'Chưa rõ'}`);
@@ -1795,8 +1988,8 @@
                 block.innerHTML = `
                     <div class="${cfg.topBarClass} px-3.5 py-2.5 flex items-center justify-between gap-2">
                         <div class="min-w-0">
-                            <p class="text-sm font-extrabold text-forest leading-tight truncate">${escapeHtml(formatSolarDateWithWeekday(day.dateStr))}</p>
-                            ${hasDate ? `<p class="text-[11px] font-semibold text-deepwater/80 truncate"><i class="fa-solid fa-moon text-gold mr-1"></i>${escapeHtml(getLunarDateString(day.dateStr))}</p>` : ''}
+                            <p class="text-sm font-extrabold text-forest leading-tight truncate">${escapeHtml(getSolarRangeString(day.dateStr, true))}</p>
+                            ${hasDate ? `<p class="text-[11px] font-semibold text-deepwater/80 truncate"><i class="fa-solid fa-moon text-gold mr-1"></i>${escapeHtml(getLunarRangeString(day.dateStr))}</p>` : ''}
                         </div>
                         <div class="shrink-0 flex flex-col items-end gap-1">
                             <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${cfg.badgeClass}">
@@ -2118,6 +2311,7 @@
                 // Polling dự phòng: tin nhắn mỗi 5 giây, lịch tiệc mỗi 30 giây
                 setInterval(() => loadChatMessages(false), 5000);
                 setInterval(() => loadScheduleData(false, true), 30000);
+                setInterval(refreshShoppingReminders, 60000);
             }
 
             function formatChatTime(isoStr) {
