@@ -1593,6 +1593,83 @@
                 card.querySelector('.party-chevron').classList.toggle('rotate-180', expanded);
             }
 
+            // Soạn nội dung tiệc dạng văn bản thuần để dán vào Zalo
+            function buildZaloText(menu) {
+                const d = parseLocalDate(menu.date);
+                const lines = [];
+                lines.push(`🎉 THÔNG TIN TIỆC${menu.type ? ' ' + String(menu.type).toUpperCase() : ''}`);
+                lines.push(`👤 Khách hàng: ${menu.customer || 'Chưa rõ'}`);
+                if (d) {
+                    lines.push(`📅 Ngày: ${formatSolarDateWithWeekday(menu.date)}`);
+                    const info = getLunarDetails(d.getFullYear(), d.getMonth() + 1, d.getDate());
+                    if (info.loaded) {
+                        lines.push(`🌙 Âm lịch: ${String(info.day).padStart(2, '0')}/${String(info.month).padStart(2, '0')}${info.isLeap ? ' (Nhuận)' : ''}${info.canChi ? ' • Năm ' + info.canChi : ''}`);
+                    }
+                } else {
+                    lines.push(`📅 Ngày: ${menu.date || 'Chưa rõ'}`);
+                }
+                lines.push(`🕐 Giờ đãi tiệc: ${menu.timeparty || 'Chưa hẹn'}`);
+                lines.push(`📍 Địa chỉ: ${String(menu.address || '').trim() || 'Chưa cập nhật'}`);
+                lines.push(`🍽️ Số bàn: ${parseInt(menu.tables, 10) || 0}`);
+
+                const dishes = resolveMenuDishes(menu.dishIds);
+                lines.push('');
+                if (dishes.length > 0) {
+                    lines.push(`📋 THỰC ĐƠN (${dishes.length} món):`);
+                    dishes.forEach((dish, idx) => lines.push(`${idx + 1}. ${dish.name}`));
+                } else {
+                    lines.push('📋 THỰC ĐƠN: Chưa cập nhật');
+                }
+
+                const note = String(menu.note || '').trim();
+                if (note) {
+                    lines.push('');
+                    lines.push(`⚠️ LƯU Ý: ${note}`);
+                }
+                return lines.join('\n');
+            }
+
+            async function copyTextToClipboard(text) {
+                try {
+                    if (navigator.clipboard && window.isSecureContext) {
+                        await navigator.clipboard.writeText(text);
+                        return true;
+                    }
+                } catch (e) { /* thử cách dự phòng bên dưới */ }
+                try {
+                    const ta = document.createElement('textarea');
+                    ta.value = text;
+                    ta.setAttribute('readonly', '');
+                    ta.style.position = 'fixed';
+                    ta.style.top = '0';
+                    ta.style.left = '0';
+                    ta.style.opacity = '0';
+                    document.body.appendChild(ta);
+                    ta.focus();
+                    ta.select();
+                    ta.setSelectionRange(0, text.length);
+                    const ok = document.execCommand('copy');
+                    document.body.removeChild(ta);
+                    return ok;
+                } catch (e) {
+                    return false;
+                }
+            }
+
+            async function copyPartyForZalo(menu, btn) {
+                const ok = await copyTextToClipboard(buildZaloText(menu));
+                if (ok) {
+                    showToastBanner('Đã sao chép', 'Mở Zalo và dán để gửi thông tin tiệc.');
+                    if (btn) {
+                        const old = btn.innerHTML;
+                        btn.innerHTML = '<i class="fa-solid fa-check"></i><span>Đã copy</span>';
+                        setTimeout(() => { btn.innerHTML = old; }, 1800);
+                    }
+                } else {
+                    showToastBanner('Không copy được', 'Trình duyệt chặn sao chép, vui lòng thử lại.', true);
+                }
+            }
+
             function createPartyCard(menu, dayDiff) {
                 const shortDate = formatShortDate(menu.date);
                 const timeRaw = menu.timeparty ? escapeHtml(menu.timeparty) : '--:--';
@@ -1655,10 +1732,16 @@
                             <ol class="divide-y divide-forest/10">${dishesHtml}</ol>
                         </div>
                         ${noteHtml}
-                        <button type="button" class="discuss-party-btn w-full inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gold-soft hover:bg-gold text-forest hover:text-forest-dark border border-gold/50 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer">
-                            <i class="fa-regular fa-comment-dots"></i>
-                            <span>Trao đổi tiệc này</span>
-                        </button>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button type="button" class="copy-zalo-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-[#0068ff] hover:bg-[#0055d4] text-white text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copy gửi Zalo</span>
+                            </button>
+                            <button type="button" class="discuss-party-btn inline-flex items-center justify-center gap-1.5 px-3 py-2.5 rounded-xl bg-gold-soft hover:bg-gold text-forest hover:text-forest-dark border border-gold/50 text-xs font-bold shadow-sm transition active:scale-95 cursor-pointer">
+                                <i class="fa-regular fa-comment-dots"></i>
+                                <span>Trao đổi</span>
+                            </button>
+                        </div>
                     </div>
                 `;
 
@@ -1670,6 +1753,9 @@
                 });
                 card.querySelector('.discuss-party-btn').addEventListener('click', () => {
                     openChatWithParty(partyRefText);
+                });
+                card.querySelector('.copy-zalo-btn').addEventListener('click', (ev) => {
+                    copyPartyForZalo(menu, ev.currentTarget);
                 });
 
                 // Tiệc hôm nay tự mở lần đầu; sau đó giữ nguyên theo lựa chọn của người xem
