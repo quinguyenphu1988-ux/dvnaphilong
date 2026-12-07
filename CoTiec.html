@@ -1390,8 +1390,19 @@
                         });
                     });
 
+                    // Bảo mật: loại bỏ mọi trường số điện thoại khách ngay khi tải về,
+                    // để app này không hiển thị, không copy và không giữ SĐT trong bộ nhớ.
+                    const stripPhoneFields = (row) => {
+                        const clean = {};
+                        Object.keys(row).forEach((k) => {
+                            if (!/phone|sdt|dien_?thoai|mobile|zalo|^tel$/i.test(k)) clean[k] = row[k];
+                        });
+                        return clean;
+                    };
+
                     const newActiveMenus = (menusData || [])
                         .filter((m) => m && m.status !== 'completed')
+                        .map(stripPhoneFields)
                         .sort((a, b) => {
                             const dateA = String(a.date || '9999-12-31');
                             const dateB = String(b.date || '9999-12-31');
