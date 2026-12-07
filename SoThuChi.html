@@ -240,8 +240,10 @@ const KW=[
 ];
 function classify(text){
   const s=' '+text.toLowerCase()+' ';
-  const thu=/\s(bán|thu|doanh thu)\s/.test(s);
-  if(thu)return{type:'thu',cat:/chuyển khoản|\s(ck|banking)\s/.test(s)?'Chuyển khoản':'Tiền mặt'};
+  const pay=/chuyển khoản|\s(ck|banking)\s/.test(s)?'Chuyển khoản':'Tiền mặt';
+  const sell=/\skhách|\s(bán|thu|doanh thu|nhận)\s/.test(s);
+  const buy=/mua|nhập|đóng tiền|trả lương|trả tiền (điện|nước|thuê|mặt bằng)|tiền (điện|nước|thuê|lương)|\schi\s/.test(s);
+  if(sell||(!buy&&/cháo|gỏi/.test(s)))return{type:'thu',cat:pay};
   for(const[c,r]of KW)if(r.test(s))return{type:'chi',cat:c};
   return{type:'chi',cat:'Khác'};
 }
@@ -301,7 +303,8 @@ function render(){
   if(!L.length)h='<p class="empty">Chưa có khoản nào. Bấm micro và nói để thêm.</p>';
   else if(view==='ngay'){
     h=L.slice().sort((a,b)=>b.t-a.t).map(e=>{
-      const o=(e.type==='thu'?THU:CHI).map(c=>'<option'+(c===e.cat?' selected':'')+'>'+c+'</option>').join('');
+      const og=(t,A,lab)=>'<optgroup label="'+lab+'">'+A.map(c=>'<option value="'+t+'|'+c+'"'+(t===e.type&&c===e.cat?' selected':'')+'>'+c+'</option>').join('')+'</optgroup>';
+      const o=og('chi',CHI,'Khoản chi')+og('thu',THU,'Khoản thu');
       return '<div class="row '+e.type+'" data-id="'+e.id+'"><div class="note">'+(e.type==='thu'?'+ ':'− ')+esc(e.note)+'</div><div class="ctl"><select data-f="cat" aria-label="Mục">'+o+'</select><input data-f="amount" type="number" inputmode="numeric" value="'+e.amount+'" aria-label="Số tiền"><button class="x" aria-label="Xóa">✕</button></div></div>';
     }).join('');
   }else{
@@ -333,7 +336,7 @@ document.querySelectorAll('.tab').forEach(b=>b.addEventListener('click',()=>{vie
 $('#body').addEventListener('change',e=>{
   const r=e.target.closest('.row');if(!r)return;
   const o=ents.find(x=>x.id===r.dataset.id);if(!o)return;
-  if(e.target.dataset.f==='cat')o.cat=e.target.value;
+  if(e.target.dataset.f==='cat'){const q=e.target.value.split('|');o.type=q[0];o.cat=q[1]}
   else if(e.target.dataset.f==='amount')o.amount=Math.max(0,Math.round(+e.target.value||0));
   dirty.add(o.id);persist();render();
 });
@@ -341,7 +344,7 @@ $('#body').addEventListener('click',e=>{
   if(!e.target.classList.contains('x'))return;
   const r=e.target.closest('.row');const id=r.dataset.id;ents=ents.filter(x=>x.id!==id);dirty.delete(id);del.add(id);persist();render();
 });
-msg('Bấm micro và nói, ví dụ: “mua vịt hai trăm ngàn” hoặc “bán được ba triệu tiền mặt”.');
+msg('Bấm micro và nói, ví dụ: “mua vịt hai trăm ngàn” hoặc “khách trả một trăm nghìn”.');
 $('#sync').addEventListener('click',sync);
 addEventListener('online',sync);
 document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
