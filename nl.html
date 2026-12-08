@@ -2800,6 +2800,18 @@
             }
         }
 
+        // Tích / bỏ tích cả một ngày hoặc cả một cụm ngày liền trong bảng gộp đơn
+        function toggleCalcGroup(btn) {
+            const ids = new Set(String(btn.dataset.ids || '').split(',').filter(Boolean));
+            const boxes = Array.from(document.querySelectorAll('.calc-party-checkbox')).filter(cb => ids.has(String(cb.value)));
+            if (boxes.length === 0) return;
+            const allChecked = boxes.every(cb => cb.checked);
+            boxes.forEach(cb => { cb.checked = !allChecked; });
+            btn.innerHTML = allChecked
+                ? '<i class="fa-regular fa-square-check"></i> Chọn'
+                : '<i class="fa-solid fa-square-check"></i> Bỏ chọn';
+        }
+
         function renderCalcPartiesTable() {
             const tbody = document.getElementById("calc-parties-table-body");
             tbody.innerHTML = "";
@@ -2810,7 +2822,67 @@
                 return;
             }
 
-            activeMenus.forEach(menu => {
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+
+            // Sắp theo ngày, rồi theo giờ đãi tiệc (giống Sổ theo dõi tiệc)
+            const sorted = [...activeMenus].sort((a, b) => {
+                const da = String(a.date || ''), db = String(b.date || '');
+                if (da !== db) return da < db ? -1 : 1;
+                return String(a.timeparty || '99:99').localeCompare(String(b.timeparty || '99:99'));
+            });
+
+            const { clusters, noDate } = buildPartyClusters(sorted);
+
+            const shortYmd = (key) => {
+                const d = parseMenuYmd(key);
+                return `${String(d.getDate()).padStart(2, '0')}/${String(d.getMonth() + 1).padStart(2, '0')}/${d.getFullYear()}`;
+            };
+            const idsOf = (list) => list.map(m => String(m.id)).join(',');
+            const pickBtn = (list, cls) => `<button type="button" data-ids="${escHtml(idsOf(list))}" onclick="toggleCalcGroup(this)" class="${cls} inline-flex items-center gap-1 text-[10px] font-extrabold px-2.5 py-1 rounded-lg cursor-pointer border transition shrink-0"><i class="fa-regular fa-square-check"></i> Chọn</button>`;
+
+            const addClusterHeader = (cluster) => {
+                const all = cluster.days.flatMap(d => d.parties);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td colspan="3" class="px-3.5 py-2.5 bg-emerald-100/70 border-l-4 border-emerald-500">
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <p class="text-[11px] font-extrabold uppercase tracking-wide text-emerald-900">
+                                <i class="fa-solid fa-link text-emerald-600 mr-1"></i>${cluster.days.length} ngày liền · ${shortYmd(cluster.days[0].dateStr)} → ${shortYmd(cluster.days[cluster.days.length - 1].dateStr)}
+                            </p>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold text-emerald-800">${all.length} tiệc · ${sumPartyTables(all)} bàn</span>
+                                ${pickBtn(all, 'bg-emerald-700 text-white border-emerald-700 hover:bg-emerald-800')}
+                            </div>
+                        </div>
+                    </td>`;
+                tbody.appendChild(tr);
+            };
+
+            const addDayHeader = (day, inCluster) => {
+                const hasDate = !!day.dateStr;
+                const dateObj = hasDate ? parseMenuYmd(day.dateStr) : null;
+                const dayDiff = dateObj ? Math.round((dateObj.getTime() - today.getTime()) / 86400000) : 9999;
+                const cfg = getDayCfg(dayDiff);
+                const tr = document.createElement('tr');
+                tr.innerHTML = `
+                    <td colspan="3" class="${cfg.bar} px-3.5 py-2 ${inCluster ? 'border-l-4 border-emerald-500' : ''}">
+                        <div class="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
+                            <div class="min-w-0">
+                                <p class="text-xs font-extrabold text-emerald-950 leading-tight">${escHtml(hasDate ? getSolarFullString(day.dateStr) : 'Chưa rõ ngày')}</p>
+                                ${hasDate ? `<p class="text-[11px] font-semibold text-teal-800"><i class="fa-solid fa-moon mr-1"></i>${escHtml(getLunarFullString(day.dateStr))}</p>` : ''}
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${cfg.badge}"><i class="${cfg.icon} text-[9px]"></i><span>${cfg.label}</span></span>
+                                <span class="text-[11px] font-bold text-emerald-900">${day.parties.length} tiệc · ${sumPartyTables(day.parties)} bàn</span>
+                                ${day.parties.length > 1 ? pickBtn(day.parties, 'bg-white text-emerald-800 border-emerald-300 hover:bg-emerald-50') : ''}
+                            </div>
+                        </div>
+                    </td>`;
+                tbody.appendChild(tr);
+            };
+
+            const addPartyRow = (menu, inCluster) => {
                 const tr = document.createElement("tr");
                 tr.className = "hover:bg-emerald-50/40 transition";
 
@@ -2819,7 +2891,7 @@
                     menu.dishIds.forEach(id => {
                         const dish = dishesList.find(d => String(d.id) === String(id));
                         if (dish) {
-                            dishListItems += `<div class="text-[11px] text-slate-700 font-medium py-0.5 flex items-start gap-1.5"><span class="text-emerald-600 font-black">•</span><span>${dish.name}</span></div>`;
+                            dishListItems += `<div class="text-[11px] text-slate-700 font-medium py-0.5 flex items-start gap-1.5"><span class="text-emerald-600 font-black">•</span><span>${escHtml(dish.name)}</span></div>`;
                         }
                     });
                 }
@@ -2829,16 +2901,16 @@
                     : '<div class="italic text-slate-400 mt-1.5 text-[11px]">Chưa chọn món</div>';
 
                 tr.innerHTML = `
-                    <td class="p-3.5 text-center align-top pt-4">
+                    <td class="p-3.5 text-center align-top pt-4 ${inCluster ? 'border-l-4 border-emerald-500' : ''}">
                         <input type="checkbox" value="${menu.id}" class="calc-party-checkbox w-4 h-4 accent-emerald-700 cursor-pointer">
                     </td>
                     <td class="p-3.5">
-                        <div class="font-extrabold text-sm text-emerald-950">${menu.customer} <span class="text-[11px] font-medium text-slate-400 ml-1">(${menu.phone || 'Trống'})</span></div>
+                        <div class="font-extrabold text-sm text-emerald-950">${escHtml(menu.customer)} <span class="text-[11px] font-medium text-slate-400 ml-1">(${escHtml(menu.phone || 'Trống')})</span></div>
                         <div class="text-[11px] text-slate-600 font-bold mt-1 flex flex-wrap items-center gap-2">
-                            <span class="text-sky-700"><i class="fa-solid fa-clock"></i> ${menu.timeparty || '--:--'}</span>
-                            <span class="text-emerald-700"><i class="fa-solid fa-calendar-day"></i> ${getSolarRangeString(menu.date)}</span>
-                            <span class="text-teal-800"><i class="fa-solid fa-moon"></i> ${getLunarRangeString(menu.date)}</span>
-                            <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md uppercase text-[10px]">${menu.type}</span>
+                            <span class="text-sky-700"><i class="fa-solid fa-clock"></i> ${escHtml(menu.timeparty || '--:--')}</span>
+                            <span class="text-emerald-700"><i class="fa-solid fa-calendar-day"></i> ${escHtml(getSolarRangeString(menu.date))}</span>
+                            <span class="text-teal-800"><i class="fa-solid fa-moon"></i> ${escHtml(getLunarRangeString(menu.date))}</span>
+                            <span class="bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-md uppercase text-[10px]">${escHtml(menu.type)}</span>
                         </div>
                         <div class="mt-2 bg-emerald-50/40 border border-emerald-200/70 rounded-xl overflow-hidden">
                             <div class="font-bold text-[11px] text-emerald-900 flex justify-between items-center cursor-pointer px-3 py-2 hover:bg-emerald-50 transition select-none"
@@ -2854,7 +2926,21 @@
                     </td>
                 `;
                 tbody.appendChild(tr);
+            };
+
+            clusters.forEach(cluster => {
+                const inCluster = cluster.days.length > 1;
+                if (inCluster) addClusterHeader(cluster);
+                cluster.days.forEach(day => {
+                    addDayHeader(day, inCluster);
+                    day.parties.forEach(m => addPartyRow(m, inCluster));
+                });
             });
+
+            if (noDate.length > 0) {
+                addDayHeader({ dateStr: '', parties: noDate }, false);
+                noDate.forEach(m => addPartyRow(m, false));
+            }
         }
 
         window.calculateIngredients = function (shouldScroll = true) {
