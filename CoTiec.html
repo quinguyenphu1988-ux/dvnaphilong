@@ -267,6 +267,12 @@
                 <i class="fa-solid fa-chevron-right text-xs"></i>
             </button>
 
+            <!-- NHẮC ĐI CHỢ (thông báo nhỏ) -->
+            <div id="shop-reminder-card" role="status" class="hidden w-full bg-amber-50 border border-amber-300 text-amber-900 px-3.5 py-2 rounded-2xl shadow-sm flex items-center gap-2">
+                <i class="fa-solid fa-basket-shopping text-amber-600"></i>
+                <span id="shop-reminder-text" class="text-xs sm:text-sm font-bold flex-1 min-w-0 truncate">Cần đi chợ</span>
+            </div>
+
             <!-- THẺ ĐỒNG HỒ SỐ & LỊCH DƯƠNG - LỊCH ÂM TRỰC TIẾP -->
             <section aria-label="Đồng hồ và lịch âm dương" class="bg-gradient-to-br from-deepwater via-forest to-[#165B43] text-white rounded-3xl p-4 sm:p-5 border border-gold/40 shadow-lg relative overflow-hidden">
                 <div class="absolute -right-8 -top-8 w-32 h-32 rounded-full bg-gold/10 blur-2xl pointer-events-none"></div>
@@ -296,28 +302,6 @@
                         <i class="fa-solid fa-calendar-days"></i>
                         <span>Xem Lịch Tháng</span>
                     </button>
-                </div>
-            </section>
-
-            <!-- NHẮC ĐI CHỢ / ĐẶT NGUYÊN LIỆU -->
-            <section id="shop-reminder-card" aria-label="Nhắc đi chợ và đặt nguyên liệu" class="bg-white rounded-2xl border border-amber-500/30 shadow-sm overflow-hidden">
-                <div class="px-3.5 py-2.5 bg-amber-50 border-b border-amber-200 flex items-center gap-2">
-                    <i class="fa-solid fa-basket-shopping text-amber-600"></i>
-                    <h2 class="text-xs sm:text-sm font-extrabold uppercase tracking-wide text-amber-800 truncate">Nhắc đi chợ · đặt nguyên liệu</h2>
-                    <span id="shop-reminder-count" class="hidden min-w-[20px] h-5 px-1.5 rounded-full bg-amber-600 text-white text-[11px] font-extrabold inline-flex items-center justify-center">0</span>
-                </div>
-                <div id="shop-reminder-list" class="p-2.5 space-y-2"></div>
-                <div class="px-3.5 pb-2.5 flex flex-wrap items-center justify-between gap-2">
-                    <p class="text-[10px] text-slate-400">Ngày chuẩn bị = 1 ngày trước ngày đãi. Cần có đủ nguyên liệu trước ngày chuẩn bị.</p>
-                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                        Đi chợ trước ngày chuẩn bị
-                        <select id="shop-lead-select" onchange="setShopLeadFromUI(this.value)" class="bg-jadebg border border-forest/20 rounded-lg px-2 py-1 text-xs font-bold text-forest focus:outline-none">
-                            <option value="1">1 ngày</option>
-                            <option value="2">2 ngày</option>
-                            <option value="3">3 ngày</option>
-                            <option value="4">4 ngày</option>
-                        </select>
-                    </label>
                 </div>
             </section>
 
@@ -1198,39 +1182,24 @@
             }
 
             function renderShoppingReminderCard() {
-                const listEl = document.getElementById('shop-reminder-list');
-                if (!listEl) return;
-                const sel = document.getElementById('shop-lead-select');
-                if (sel) sel.value = String(getShopLeadDays());
+                const banner = document.getElementById('shop-reminder-card');
+                const textEl = document.getElementById('shop-reminder-text');
+                if (!banner || !textEl) return;
                 const items = getShoppingReminders(activeMenus);
-                const countEl = document.getElementById('shop-reminder-count');
-                if (countEl) {
-                    countEl.textContent = String(items.length);
-                    countEl.classList.toggle('hidden', items.length === 0);
-                }
                 if (items.length === 0) {
-                    listEl.innerHTML = '<p class="text-xs italic text-slate-400 px-1 py-1">Chưa có tiệc nào cần đi chợ hôm nay hoặc ngày mai.</p>';
+                    banner.classList.add('hidden');
                     return;
                 }
-                const styles = {
-                    overdue: { box: 'border-rose-300 bg-rose-50', badge: 'bg-rose-600 text-white' },
-                    today: { box: 'border-amber-300 bg-amber-50', badge: 'bg-amber-500 text-white' },
-                    soon: { box: 'border-sky-200 bg-sky-50', badge: 'bg-sky-600 text-white' }
-                };
-                listEl.innerHTML = items.map((it) => {
-                    const st = styles[it.stage];
-                    const info = describeShoppingItem(it);
-                    const tables = parseInt(it.menu.tables, 10) || 0;
-                    return `
-                        <div class="rounded-xl border ${st.box} p-2.5 flex items-start gap-2.5">
-                            <span class="shrink-0 mt-0.5 px-2 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badge}">${escapeHtml(info.badge)}</span>
-                            <div class="min-w-0 flex-1">
-                                <p class="text-xs font-extrabold text-forest leading-snug">${escapeHtml(it.menu.type || 'Tiệc')} — ${escapeHtml(it.menu.customer || 'Khách hàng')}</p>
-                                <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${tables} bàn · Đi chợ ${shopShortDM(it.shop)} · Chuẩn bị ${shopShortDM(it.prep)} · Đãi ${shopShortDM(it.party)}</p>
-                                <p class="text-[11px] text-slate-500 mt-0.5">${escapeHtml(info.hint)}</p>
-                            </div>
-                        </div>`;
-                }).join('');
+                const urgent = items.filter((it) => it.stage !== 'soon').length;
+                const soon = items.length - urgent;
+                let msg = urgent > 0
+                    ? `Cần đi chợ / đặt nguyên liệu: ${urgent} tiệc`
+                    : `Mai đi chợ / đặt nguyên liệu: ${soon} tiệc`;
+                if (urgent > 0 && soon > 0) msg += ` · mai: ${soon} tiệc`;
+                const names = items.slice(0, 2).map((it) => it.menu.customer || 'Khách').join(', ');
+                if (names) msg += ` (${names}${items.length > 2 ? '…' : ''})`;
+                textEl.textContent = msg;
+                banner.classList.remove('hidden');
             }
 
             function refreshShoppingReminders() {

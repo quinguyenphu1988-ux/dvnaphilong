@@ -342,18 +342,11 @@
                                     <option value="mực">Mực (Thủy Hải Sản)</option>
                                     <option value="ốc">Ốc (Thủy Hải Sản)</option>
                                     <option value="đồ nguội">Đồ nguội / Chả / Nem (Quầy Đồ Nguội)</option>
-                                    <option value="rau củ quả">Rau Củ Quả (Quầy Rau Củ)</option>
-                                    <option value="rau">Rau (Quầy Rau Củ)</option>
-                                    <option value="nấm">Nấm (Quầy Rau Củ)</option>
-                                    <option value="đậu hũ">Đậu hũ / Đồ chay (Quầy Rau Củ)</option>
-                                    <option value="gia vị">Gia vị / Hành tỏi ớt (Hành Tỏi Ớt)</option>
-                                    <option value="nước chấm">Nước chấm (Hành Tỏi Ớt)</option>
-                                    <option value="gạo nếp">Gạo / Nếp (Đồ Khô &amp; Bún Mì)</option>
-                                    <option value="bún mì">Bún / Mì / Miến (Đồ Khô &amp; Bún Mì)</option>
-                                    <option value="đồ khô">Đồ khô (Đồ Khô &amp; Bún Mì)</option>
-                                    <option value="thuốc bắc">Thuốc bắc (Đồ Khô &amp; Bún Mì)</option>
-                                    <option value="nguyên liệu">Nguyên Liệu (Đồ Khô &amp; Bún Mì)</option>
-                                    <option value="trái cây">Trái cây / Tráng miệng (Tráng Miệng)</option>
+                                    <option value="nguyên liệu">Nguyên Liệu (Quầy Nguyên Liệu)</option>
+                                    <option value="bách hóa xanh">Bách Hóa Xanh (Quầy Bách Hóa Xanh)</option>
+                                    <option value="gia vị">Gia vị (Quầy Gia Vị)</option>
+                                    <option value="rau">Rau củ quả (Quầy Rau)</option>
+                                    <option value="trái cây">Trái cây (Quầy Trái Cây)</option>
                                     <option value="khác">Khác...</option>
                                 </select>
                                 <button onclick="addIngredientToTempList()" class="w-full bg-white hover:bg-emerald-100/70 text-emerald-800 border border-emerald-300 font-bold text-xs py-2 rounded-xl transition cursor-pointer">
@@ -582,37 +575,12 @@
 
         <!-- ==================== TAB 3: TÍNH VẬT TƯ ĐI CHỢ ==================== -->
         <div id="tab-calc" class="tab-content space-y-6">
-            <div id="shop-reminder-card" class="app-card p-4 space-y-3 no-print border border-amber-300">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <div class="flex items-center gap-2.5">
-                        <span class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center"><i class="fa-solid fa-basket-shopping text-sm"></i></span>
-                        <div>
-                            <h3 class="text-sm font-extrabold text-emerald-950 uppercase">Nhắc đi chợ · đặt nguyên liệu</h3>
-                            <p class="text-[11px] text-slate-500">Mua/đặt đủ trước ngày chuẩn bị (1 ngày trước ngày đãi)</p>
-                        </div>
-                    </div>
-                    <label class="flex items-center gap-1.5 text-[11px] font-bold text-slate-600">
-                        Đi chợ trước ngày chuẩn bị
-                        <select id="shop-lead-select" onchange="setShopLeadFromUI(this.value)" class="form-input" style="width:auto;padding:4px 8px;font-size:12px;">
-                            <option value="1">1 ngày</option>
-                            <option value="2">2 ngày</option>
-                            <option value="3">3 ngày</option>
-                            <option value="4">4 ngày</option>
-                        </select>
-                    </label>
-                </div>
-                <div id="shop-reminder-list" class="space-y-2"></div>
-                <button id="shop-select-btn" type="button" onclick="selectShoppingPartiesInCalc()" class="hidden inline-flex w-full sm:w-auto items-center justify-center gap-2 text-xs font-bold text-amber-800 bg-amber-100 hover:bg-amber-200 px-4 py-2.5 rounded-xl cursor-pointer border border-amber-300 transition">
-                    <i class="fa-solid fa-square-check"></i> Tích chọn các tiệc cần đi chợ
-                </button>
-            </div>
-
             <div class="app-card p-5 space-y-4 no-print">
                 <div class="flex flex-wrap justify-between items-center gap-2 border-b border-emerald-100 pb-3">
                     <div class="flex items-center gap-2.5">
                         <span class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-basket-shopping text-sm"></i></span>
                         <div>
-                            <h3 class="text-sm font-extrabold text-emerald-950 uppercase">Gộp Đơn Đặt Tiệc Đi Chợ (7 Quầy Chợ)</h3>
+                            <h3 class="text-sm font-extrabold text-emerald-950 uppercase">Gộp Đơn Đặt Tiệc Đi Chợ (Theo Quầy Chợ)</h3>
                             <p class="text-[11px] text-slate-500">Tích chọn các tiệc sắp tới, chỉnh bù hao hụt và bấm tính toán</p>
                         </div>
                     </div>
@@ -648,7 +616,7 @@
                 </div>
 
                 <button onclick="calculateIngredients()" class="w-full bg-gradient-to-r from-emerald-700 via-emerald-600 to-teal-600 hover:from-emerald-800 hover:to-teal-700 text-white font-extrabold text-sm py-3.5 rounded-2xl shadow-lg shadow-emerald-600/20 transition cursor-pointer">
-                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> TÍNH TOÁN &amp; GOM 7 QUẦY ĐI CHỢ
+                    <i class="fa-solid fa-wand-magic-sparkles mr-1.5"></i> TÍNH TOÁN &amp; GOM THEO QUẦY ĐI CHỢ
                 </button>
             </div>
 
@@ -656,7 +624,7 @@
                 <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-emerald-100">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-emerald-950 flex items-center gap-2">
-                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> BẢNG ĐI CHỢ GOM THEO 7 QUẦY
+                            <i class="fa-solid fa-clipboard-check text-emerald-600"></i> BẢNG ĐI CHỢ GOM THEO QUẦY
                         </h3>
                         <p id="calc-summary-subtitle" class="text-xs text-slate-500 mt-0.5"></p>
                     </div>
@@ -782,10 +750,12 @@
             thit: { key: 'thit', name: 'Quầy Thịt', icon: '🥩' },
             haisan: { key: 'haisan', name: 'Quầy Thủy Hải Sản', icon: '🦐' },
             donguoi: { key: 'donguoi', name: 'Quầy Đồ Nguội', icon: '🍢' },
-            raucu: { key: 'raucu', name: 'Quầy Rau Củ', icon: '🥦' },
-            giavi: { key: 'giavi', name: 'Quầy Hành Tỏi Ớt & Gia Vị', icon: '🧄' },
-            dokho: { key: 'dokho', name: 'Quầy Đồ Khô & Bún Mì', icon: '🍜' },
-            trangmieng: { key: 'trangmieng', name: 'Quầy Tráng Miệng', icon: '🍉' }
+            nguyenlieu: { key: 'nguyenlieu', name: 'Quầy Nguyên Liệu', icon: '🧺' },
+            bachhoaxanh: { key: 'bachhoaxanh', name: 'Quầy Bách Hóa Xanh', icon: '🛒' },
+            giavi: { key: 'giavi', name: 'Quầy Gia Vị', icon: '🧄' },
+            rau: { key: 'rau', name: 'Quầy Rau', icon: '🥦' },
+            traicay: { key: 'traicay', name: 'Quầy Trái Cây', icon: '🍉' },
+            khac: { key: 'khac', name: 'Quầy Khác', icon: '📦' }
         };
 
         let dishesList = [];
@@ -1336,38 +1306,6 @@
                     chip.classList.add('hidden');
                 }
             }
-
-            // Thẻ nhắc ở tab Tính Vật Tư Đi Chợ
-            const listEl = document.getElementById('shop-reminder-list');
-            if (!listEl) return;
-            const sel = document.getElementById('shop-lead-select');
-            if (sel) sel.value = String(getShopLeadDays());
-            const selectBtn = document.getElementById('shop-select-btn');
-            if (selectBtn) selectBtn.classList.toggle('hidden', items.length === 0);
-
-            if (items.length === 0) {
-                listEl.innerHTML = '<p class="text-xs italic text-slate-400">Chưa có tiệc nào cần đi chợ hôm nay hoặc ngày mai.</p>';
-                return;
-            }
-            const styles = {
-                overdue: { box: 'border-rose-300 bg-rose-50', badge: 'bg-rose-600 text-white' },
-                today: { box: 'border-amber-300 bg-amber-50', badge: 'bg-amber-500 text-white' },
-                soon: { box: 'border-sky-200 bg-sky-50', badge: 'bg-sky-600 text-white' }
-            };
-            listEl.innerHTML = items.map((it) => {
-                const st = styles[it.stage];
-                const info = describeShoppingItem(it);
-                const tables = parseInt(it.menu.tables, 10) || 0;
-                return `
-                    <div class="rounded-xl border ${st.box} p-3 flex items-start gap-3">
-                        <span class="shrink-0 mt-0.5 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold uppercase tracking-wide ${st.badge}">${escHtml(info.badge)}</span>
-                        <div class="min-w-0 flex-1">
-                            <p class="text-sm font-extrabold text-emerald-950 leading-snug">${escHtml(it.menu.type || 'Tiệc')} — ${escHtml(it.menu.customer || 'Khách hàng')}</p>
-                            <p class="text-[11px] font-semibold text-slate-600 mt-0.5">${tables} bàn · Đi chợ ${shopShortDM(it.shop)} · Chuẩn bị ${shopShortDM(it.prep)} · Đãi ${shopShortDM(it.party)}</p>
-                            <p class="text-[11px] text-slate-500 mt-0.5">${escHtml(info.hint)}</p>
-                        </div>
-                    </div>`;
-            }).join('');
         }
 
         function sendTelegramShoppingReminder(items) {
@@ -1537,6 +1475,7 @@
                 "thuốc bắc": "bg-amber-50 text-amber-900 border-amber-300",
                 "nguyên liệu": "bg-purple-50 text-purple-700 border-purple-200",
                 "gia vị": "bg-slate-100 text-slate-700 border-slate-200",
+                "bách hóa xanh": "bg-blue-50 text-blue-700 border-blue-200",
                 "nước chấm": "bg-sky-50 text-sky-800 border-sky-200",
                 "khác": "bg-slate-100 text-slate-700 border-slate-200"
             };
@@ -2699,7 +2638,7 @@
         }
 
         // ==========================================
-        // TAB 3: TÍNH VẬT TƯ ĐI CHỢ (7 QUẦY + LÀM TRÒN + ZALO)
+        // TAB 3: TÍNH VẬT TƯ ĐI CHỢ (THEO QUẦY + LÀM TRÒN + ZALO)
         // ==========================================
         function mapTypeToMarketGroup(rawType, rawName = '') {
             const t = String(rawType || '').toLowerCase().trim();
@@ -2708,18 +2647,22 @@
             if (['donguoi', 'đồ nguội', 'chả', 'nem'].includes(t)) return 'donguoi';
             if (['thit', 'thịt', 'bò', 'gà', 'vịt', 'heo', 'dê', 'trứng', 'ếch', 'lươn'].includes(t)) return 'thit';
             if (['haisan', 'hải sản', 'cá', 'tôm', 'cua', 'ghẹ', 'mực', 'ốc'].includes(t)) return 'haisan';
-            if (['raucu', 'rau củ quả', 'rau', 'rau củ', 'nấm', 'đậu hũ'].includes(t)) return 'raucu';
+            if (['nguyenlieu', 'nguyên liệu', 'thuốc bắc'].includes(t)) return 'nguyenlieu';
+            if (['bachhoaxanh', 'bách hóa xanh', 'gạo nếp', 'bún mì', 'đồ khô', 'dokho'].includes(t)) return 'bachhoaxanh';
             if (['giavi', 'gia vị', 'nước chấm'].includes(t)) return 'giavi';
-            if (['trangmieng', 'trái cây', 'tráng miệng'].includes(t)) return 'trangmieng';
-            if (['dokho', 'gạo nếp', 'bún mì', 'đồ khô', 'thuốc bắc', 'nguyên liệu'].includes(t)) return 'dokho';
+            if (['rau', 'raucu', 'rau củ quả', 'rau củ', 'nấm', 'đậu hũ'].includes(t)) return 'rau';
+            if (['traicay', 'trangmieng', 'trái cây', 'tráng miệng'].includes(t)) return 'traicay';
+            if (t === 'khac') return 'khac';
 
+            // Loại "Khác" hoặc không rõ: đoán theo tên nguyên liệu
             if (/(chả lụa|chả giò|nem|pa-tê|pate|giò thủ|xúc xích|lạp xưởng|đồ nguội)/.test(n)) return 'donguoi';
             if (/(thịt|bò|gà|vịt|heo|sườn|ba rọi|trứng)/.test(n)) return 'thit';
             if (/(tôm|mực|cá|cua|ghẹ|ốc|nghêu|sò|bạch tuộc|hải sản)/.test(n)) return 'haisan';
             if (/(hành|tỏi|ớt|sả|riềng|gừng|ngò|rau om|tiêu|đường|muối|nước mắm|tương|hạt nêm|bột ngọt|sa tế|chanh)/.test(n)) return 'giavi';
-            if (/(rau|cải|cà chua|cà rốt|bông|nấm|xà lách|dưa leo|thơm|dứa|bắp|đậu|khoai|bí|bầu|khổ qua)/.test(n)) return 'raucu';
-            if (/(trái cây|dưa hấu|nho|táo|cam|xoài|nhãn|rau câu|chè|bánh flan|yaourt|sữa chua)/.test(n)) return 'trangmieng';
-            return 'dokho';
+            if (/(trái cây|dưa hấu|nho|táo|cam|xoài|nhãn|rau câu|chè|bánh flan|yaourt|sữa chua)/.test(n)) return 'traicay';
+            if (/(rau|cải|cà chua|cà rốt|bông|nấm|xà lách|dưa leo|thơm|dứa|bắp|đậu|khoai|bí|bầu|khổ qua)/.test(n)) return 'rau';
+            if (/(bún|mì|miến|gạo|nếp|bột|dầu ăn|bánh phở|bánh tráng)/.test(n)) return 'bachhoaxanh';
+            return 'khac';
         }
 
         function roundWeightForMarket(rawGrams) {
@@ -2952,15 +2895,8 @@
                 }
 
                 const wasteFactor = 1 + (calcWastePercent / 100);
-                const groupedMap = {
-                    thit: new Map(),
-                    haisan: new Map(),
-                    donguoi: new Map(),
-                    raucu: new Map(),
-                    giavi: new Map(),
-                    dokho: new Map(),
-                    trangmieng: new Map()
-                };
+                const groupedMap = {};
+                Object.keys(MARKET_GROUPS).forEach(k => { groupedMap[k] = new Map(); });
 
                 const selectedMeta = [];
                 let totalTablesSum = 0;
@@ -3116,7 +3052,12 @@
                                 <span class="text-base">${groupInfo.icon}</span>
                                 <h4 class="font-extrabold text-emerald-950 text-xs sm:text-sm uppercase tracking-wide">${groupInfo.name}</h4>
                             </div>
-                            <span class="text-[11px] font-bold text-emerald-800 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">${items.length} mặt hàng</span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-[11px] font-bold text-emerald-800 bg-white px-2.5 py-0.5 rounded-full border border-emerald-200">${items.length} mặt hàng</span>
+                                <button type="button" onclick="copyZaloMarketList('${gKey}')" class="no-print bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white font-bold text-[11px] px-2.5 py-1 rounded-lg cursor-pointer shadow-sm transition flex items-center gap-1">
+                                    <i class="fa-solid fa-copy"></i> Copy Zalo
+                                </button>
+                            </div>
                         </div>
                         <table class="w-full text-left border-collapse">
                             <tbody>${rowsHtml}</tbody>
@@ -3152,16 +3093,16 @@
             showToast(status ? "Đã tích chọn mua xong tất cả!" : "Đã bỏ tích toàn bộ checklist.", "info");
         }
 
-        function copyZaloMarketList() {
+        function copyZaloMarketList(onlyGroupKey) {
             if (!globalMarketResult) {
                 showToast("Chưa có dữ liệu đi chợ để copy!", "warning");
                 return;
             }
 
-            let hasAny = false;
-            Object.keys(MARKET_GROUPS).forEach(k => {
-                if ((globalMarketResult[k] || []).length > 0) hasAny = true;
-            });
+            const isSingle = typeof onlyGroupKey === 'string' && MARKET_GROUPS[onlyGroupKey];
+            const keys = isSingle ? [onlyGroupKey] : Object.keys(MARKET_GROUPS);
+
+            const hasAny = keys.some(k => (globalMarketResult[k] || []).length > 0);
             if (!hasAny) {
                 showToast("Bảng đi chợ đang trống!", "warning");
                 return;
@@ -3170,7 +3111,9 @@
             const totalTables = globalSelectedPartiesMeta.reduce((s, p) => s + p.tables, 0);
             const partyLines = globalSelectedPartiesMeta.map(p => `${p.customer} (${p.tables} bàn - ${p.date})`);
 
-            let text = `📋 DANH SÁCH ĐI CHỢ - DVNA PHI LONG\n`;
+            let text = isSingle
+                ? `📋 DANH SÁCH ĐI CHỢ - ${MARKET_GROUPS[onlyGroupKey].name.toUpperCase()} - DVNA PHI LONG\n`
+                : `📋 DANH SÁCH ĐI CHỢ - DVNA PHI LONG\n`;
             text += `👥 Quy mô: ${totalTables} mâm (${totalTables * 10} khách)\n`;
             text += `🎉 Tiệc gộp: ${partyLines.join(' | ')}\n`;
             if (calcWastePercent > 0) {
@@ -3179,7 +3122,7 @@
             text += `⚖️ Số lượng đã làm tròn chẵn để dễ cân đi chợ\n`;
             text += `==============================\n\n`;
 
-            Object.keys(MARKET_GROUPS).forEach(gKey => {
+            keys.forEach(gKey => {
                 const groupInfo = MARKET_GROUPS[gKey];
                 const items = globalMarketResult[gKey] || [];
                 if (items.length === 0) return;
@@ -3193,23 +3136,27 @@
 
             text += `==============================`;
 
+            const okMsg = isSingle
+                ? `Đã copy ${MARKET_GROUPS[onlyGroupKey].name}! Hãy dán vào Zalo.`
+                : "Đã copy danh sách đi chợ! Hãy dán vào Zalo.";
+
             if (navigator.clipboard && navigator.clipboard.writeText) {
                 navigator.clipboard.writeText(text)
-                    .then(() => showToast("Đã copy danh sách đi chợ! Hãy dán vào Zalo.", "success"))
-                    .catch(() => fallbackCopyText(text));
+                    .then(() => showToast(okMsg, "success"))
+                    .catch(() => fallbackCopyText(text, okMsg));
             } else {
-                fallbackCopyText(text);
+                fallbackCopyText(text, okMsg);
             }
         }
 
-        function fallbackCopyText(text) {
+        function fallbackCopyText(text, okMsg) {
             const tempArea = document.createElement('textarea');
             tempArea.value = text;
             document.body.appendChild(tempArea);
             tempArea.select();
             try {
                 document.execCommand('copy');
-                showToast("Đã copy danh sách đi chợ! Hãy dán vào Zalo.", "success");
+                showToast(okMsg || "Đã copy danh sách đi chợ! Hãy dán vào Zalo.", "success");
             } catch {
                 showToast("Không thể copy tự động, vui lòng thử lại!", "error");
             }
