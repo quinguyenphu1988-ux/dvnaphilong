@@ -85,6 +85,23 @@
         }
         .party-card-anim { animation: fadeUp 0.25s ease-out both; }
 
+        @keyframes partyChangedGlow {
+            0%, 100% {
+                box-shadow: 0 0 0 0 rgba(2, 132, 199, 0.55), 0 10px 25px -5px rgba(2, 132, 199, 0.22);
+                border-color: #0284c7;
+                background-color: #f0f9ff;
+            }
+            50% {
+                box-shadow: 0 0 0 6px rgba(16, 185, 129, 0.45), 0 10px 25px -5px rgba(16, 185, 129, 0.25);
+                border-color: #10b981;
+                background-color: #ecfdf5;
+            }
+        }
+        .party-changed-blink {
+            animation: partyChangedGlow 1.3s ease-in-out infinite;
+            border-width: 2px !important;
+        }
+
         /* Thanh điều hướng đáy cố định trên Mobile */
         #mobile-bottom-nav {
             position: fixed;
@@ -242,6 +259,13 @@
 
         <!-- ==================== TAB 1: LỊCH TIỆC MỚI (READ-ONLY) ==================== -->
         <div id="view-schedule" class="space-y-4">
+
+            <!-- BÁO TIỆC VỪA THAY ĐỔI -->
+            <button type="button" id="changed-party-banner" onclick="jumpToChangedParty()" class="hidden w-full text-left bg-sky-600 hover:bg-sky-700 text-white px-3.5 py-2.5 rounded-2xl shadow-md animate-pulse flex items-center gap-2.5 cursor-pointer">
+                <i class="fa-solid fa-bell fa-shake text-gold-bright"></i>
+                <span id="changed-banner-text" class="text-xs sm:text-sm font-extrabold flex-1">Có 0 tiệc vừa thay đổi</span>
+                <i class="fa-solid fa-chevron-right text-xs"></i>
+            </button>
 
             <!-- THẺ ĐỒNG HỒ SỐ & LỊCH DƯƠNG - LỊCH ÂM TRỰC TIẾP -->
             <section aria-label="Đồng hồ và lịch âm dương" class="bg-gradient-to-br from-deepwater via-forest to-[#165B43] text-white rounded-3xl p-4 sm:p-5 border border-gold/40 shadow-lg relative overflow-hidden">
@@ -1223,6 +1247,153 @@
                 refreshShoppingReminders();
             };
 
+            // ===== PHÁT HIỆN & BÁO TIỆC VỪA THAY ĐỔI (giống nl.html) =====
+            let partySnapshotsMem = null;
+            let changedPartyMapMem = null;
+
+            function loadChangedPartyMap() {
+                if (changedPartyMapMem) return changedPartyMapMem;
+                try { changedPartyMapMem = JSON.parse(safeGetStorage('philong_cotiec_changed_v1', '{}')) || {}; }
+                catch (e) { changedPartyMapMem = {}; }
+                return changedPartyMapMem;
+            }
+
+            function saveChangedPartyMap() {
+                safeSetStorage('philong_cotiec_changed_v1', JSON.stringify(changedPartyMapMem || {}));
+            }
+
+            function buildPartySnapshot(m) {
+                return {
+                    customer: String(m.customer || '').trim(),
+                    address: String(m.address || '').trim(),
+                    date: m.date || '',
+                    type: m.type || '',
+                    note: String(m.note || '').trim(),
+                    tables: Number(m.tables || 0),
+                    timeparty: m.timeparty || '',
+                    dishIds: Array.isArray(m.dishIds) ? m.dishIds.map(String).sort() : []
+                };
+            }
+
+            function changeDM(dateStr) {
+                const d = parseLocalDate(dateStr);
+                return d ? `${d.getDate()}/${d.getMonth() + 1}` : (dateStr || 'Trống');
+            }
+
+            function diffPartySnapshots(o, n) {
+                const ch = [];
+                if (!o) return ch;
+                if (o.customer !== n.customer) ch.push('Tên khách');
+                if (o.address !== n.address) ch.push('Địa chỉ');
+                if (o.date !== n.date) ch.push(`Ngày đãi (${changeDM(o.date)} → ${changeDM(n.date)})`);
+                if (o.timeparty !== n.timeparty) ch.push(`Giờ (${o.timeparty || 'Trống'} → ${n.timeparty || 'Trống'})`);
+                if (o.type !== n.type) ch.push('Loại tiệc');
+                if (Number(o.tables) !== Number(n.tables)) ch.push(`Số bàn (${o.tables} → ${n.tables})`);
+                if (o.note !== n.note) ch.push('Ghi chú');
+                const added = n.dishIds.filter((id) => !o.dishIds.includes(id));
+                const removed = o.dishIds.filter((id) => !n.dishIds.includes(id));
+                if (added.length || removed.length) {
+                    const nameOf = (id) => (dishesMap.get(String(id)) || {}).name || 'món';
+                    const fmt = (ids, sign) => {
+                        const names = ids.slice(0, 3).map(nameOf);
+                        return sign + names.join(', ' + sign) + (ids.length > 3 ? ` (+${ids.length - 3} món)` : '');
+                    };
+                    const parts = [];
+                    if (added.length) parts.push(fmt(added, '+'));
+                    if (removed.length) parts.push(fmt(removed, '−'));
+                    ch.push('Thực đơn: ' + parts.join(' '));
+                }
+                return ch;
+            }
+
+            // So sánh với lần xem trước, đánh dấu tiệc thay đổi và báo chuông
+            function detectPartyChanges(menus) {
+                const map = loadChangedPartyMap();
+                let prev = partySnapshotsMem;
+                if (prev === null) {
+                    const raw = safeGetStorage('philong_cotiec_snapshot_v1', '');
+                    if (raw) { try { prev = JSON.parse(raw); } catch (e) { prev = null; } }
+                }
+                const current = {};
+                const justChanged = [];
+
+                menus.forEach((m) => {
+                    const idKey = String(m.id);
+                    const snap = buildPartySnapshot(m);
+                    current[idKey] = snap;
+                    if (prev && prev[idKey]) {
+                        const diffs = diffPartySnapshots(prev[idKey], snap);
+                        if (diffs.length > 0) {
+                            const existing = Array.isArray(map[idKey] && map[idKey].diffs) ? map[idKey].diffs : [];
+                            map[idKey] = { diffs: Array.from(new Set(existing.concat(diffs))), at: Date.now() };
+                            justChanged.push({ menu: m, diffs });
+                        }
+                    }
+                });
+
+                Object.keys(map).forEach((k) => { if (!current[k]) delete map[k]; });
+                partySnapshotsMem = current;
+                safeSetStorage('philong_cotiec_snapshot_v1', JSON.stringify(current));
+                saveChangedPartyMap();
+
+                if (justChanged.length === 1) {
+                    const it = justChanged[0];
+                    triggerAppNotification('Tiệc vừa thay đổi!', `${it.menu.type || 'Tiệc'} — ${it.menu.customer || 'Khách'}: ${it.diffs.join(', ')}`);
+                } else if (justChanged.length > 1) {
+                    triggerAppNotification(`${justChanged.length} tiệc vừa thay đổi!`, justChanged.map((it) => it.menu.customer || 'Khách').join(', '));
+                }
+            }
+
+            // Chỉ đếm tiệc còn hiển thị trong danh sách (chưa qua ngày)
+            function getVisibleChangedIds() {
+                const map = loadChangedPartyMap();
+                return activeMenus
+                    .filter((m) => map[String(m.id)] && getDayDiffFromToday(m.date) >= 0)
+                    .map((m) => String(m.id));
+            }
+
+            function updateChangedBanner() {
+                const banner = document.getElementById('changed-party-banner');
+                const text = document.getElementById('changed-banner-text');
+                if (!banner || !text) return;
+                const n = getVisibleChangedIds().length;
+                if (n > 0) {
+                    text.textContent = `Có ${n} tiệc vừa thay đổi! Bấm để xem`;
+                    banner.classList.remove('hidden');
+                } else {
+                    banner.classList.add('hidden');
+                }
+            }
+
+            window.acknowledgePartyChange = function (menuId) {
+                const map = loadChangedPartyMap();
+                const k = String(menuId);
+                if (!map[k]) return;
+                delete map[k];
+                saveChangedPartyMap();
+                updateChangedBanner();
+                renderPartiesList();
+                showToastBanner('Đã xem', 'Đã xác nhận xem thay đổi của tiệc.');
+            };
+
+            window.jumpToChangedParty = function () {
+                const ids = getVisibleChangedIds();
+                if (ids.length === 0) { updateChangedBanner(); return; }
+                if (typeof switchMainTab === 'function' && activeMainTab !== 'schedule') switchMainTab('schedule');
+                let card = partiesListEl.querySelector(`.party-card[data-party-id="${ids[0]}"]`);
+                if (!card) {
+                    // Tiệc đang bị bộ lọc/tìm kiếm che: bỏ lọc để hiện lại
+                    resetAllFilters();
+                    card = partiesListEl.querySelector(`.party-card[data-party-id="${ids[0]}"]`);
+                }
+                if (card) {
+                    expandedPartyIds.add(ids[0]);
+                    setCardExpanded(card, true);
+                    refreshToggleAllLabel();
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                }
+            };
+
             // ==================== 7. ĐỒNG HỒ SỐ & LỊCH THÁNG ÂM - DƯƠNG ====================
             function getVietnameseCanChiYear(lunarYear) {
                 const can = ['Canh', 'Tân', 'Nhâm', 'Quý', 'Giáp', 'Ất', 'Bính', 'Đinh', 'Mậu', 'Kỷ'];
@@ -1618,6 +1789,7 @@
                     activeMenus = newActiveMenus;
                     knownMenuIds = new Set(activeMenus.map((m) => String(m.id)));
                     initialMenusLoaded = true;
+                    detectPartyChanges(activeMenus);
 
                     loadingState.classList.add('hidden');
                     errorState.classList.add('hidden');
@@ -1626,6 +1798,7 @@
                     updateSummaryStats();
                     renderPartiesList();
                     refreshShoppingReminders();
+                    updateChangedBanner();
                     if (calendarModal.classList.contains('show')) {
                         renderMonthCalendar();
                     }
@@ -1904,11 +2077,24 @@
                     </div>
                 ` : '';
 
+                const changeInfo = loadChangedPartyMap()[String(menu.id)];
+                const changedBanner = changeInfo ? `
+                    <div class="flex flex-wrap items-center justify-between gap-2 bg-sky-600 text-white px-3 py-2">
+                        <div class="flex items-start gap-2 text-xs font-extrabold min-w-0">
+                            <i class="fa-solid fa-bell fa-shake text-gold-bright mt-0.5"></i>
+                            <span class="min-w-0">TIỆC VỪA CÓ THAY ĐỔI: <span class="font-semibold text-sky-100">${escapeHtml((changeInfo.diffs || []).join(', '))}</span></span>
+                        </div>
+                        <button type="button" class="ack-change-btn bg-white text-sky-700 hover:bg-sky-50 text-[11px] font-extrabold px-3 py-1 rounded-lg cursor-pointer transition shrink-0">
+                            <i class="fa-solid fa-check mr-1"></i> Đã xem
+                        </button>
+                    </div>` : '';
+
                 const card = document.createElement('article');
-                card.className = 'party-card bg-jadebg/70 rounded-xl border border-forest/15 overflow-hidden';
+                card.className = 'party-card bg-jadebg/70 rounded-xl border border-forest/15 overflow-hidden' + (changeInfo ? ' party-changed-blink' : '');
                 card.dataset.partyId = String(menu.id);
 
                 card.innerHTML = `
+                    ${changedBanner}
                     <button type="button" class="party-toggle w-full text-left px-3 py-2.5 flex items-center gap-2.5 cursor-pointer active:bg-forest/5" aria-expanded="false">
                         <div class="shrink-0 min-w-[46px] max-w-[70px] text-center">
                             <i class="fa-solid fa-clock text-sky-700 text-[11px]"></i>
@@ -1955,6 +2141,8 @@
                     setCardExpanded(card, willOpen);
                     refreshToggleAllLabel();
                 });
+                const ackBtn = card.querySelector('.ack-change-btn');
+                if (ackBtn) ackBtn.addEventListener('click', () => window.acknowledgePartyChange(menu.id));
                 card.querySelector('.discuss-party-btn').addEventListener('click', () => {
                     openChatWithParty(partyRefText);
                 });
