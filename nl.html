@@ -206,6 +206,11 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto justify-end">
+                <button id="sound-toggle-btn" type="button" onclick="toggleSoundSetting()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition cursor-pointer" title="Bật/tắt âm thanh thông báo">
+                    <i id="sound-icon" class="fa-solid fa-volume-high text-emerald-600"></i>
+                    <span id="sound-label" class="hidden sm:inline">Âm thanh: BẬT</span>
+                </button>
+
                 <div id="changed-party-alert" class="hidden cursor-pointer bg-sky-600 text-white px-3 py-2 rounded-xl shadow-md hover:bg-sky-700 transition-all animate-pulse" onclick="jumpToChangedParty()">
                     <div class="flex items-center gap-2">
                         <i class="fa-solid fa-bell fa-shake text-emerald-200 text-sm"></i>
@@ -868,7 +873,106 @@
         // ==========================================
         // TOAST THÔNG BÁO
         // ==========================================
-        function showToast(message, type = 'success') {
+        // ===== ÂM THANH THÔNG BÁO =====
+        let soundEnabled = true;
+        try { soundEnabled = window.localStorage.getItem('phi_long_nl_sound') !== 'false'; } catch (e) { /* bỏ qua */ }
+        let nlAudioCtx = null;
+        let pendingSoundKind = null;
+        let lastSoundAt = 0;
+
+        function getNlAudioCtx() {
+            if (nlAudioCtx) return nlAudioCtx;
+            const AudioCtx = window.AudioContext || window.webkitAudioContext;
+            if (!AudioCtx) return null;
+            try { nlAudioCtx = new AudioCtx(); } catch (e) { nlAudioCtx = null; }
+            return nlAudioCtx;
+        }
+
+        // Mỗi loại thông báo một âm riêng: [tần số Hz, bắt đầu (s), độ dài (s)]
+        const SOUND_PATTERNS = {
+            success: { wave: 'sine', vol: 0.14, notes: [[659.25, 0, 0.14], [880, 0.11, 0.24]] },
+            info: { wave: 'sine', vol: 0.16, notes: [[783.99, 0, 0.16], [1046.5, 0.13, 0.26]] },
+            warning: { wave: 'triangle', vol: 0.2, notes: [[880, 0, 0.14], [698.46, 0.17, 0.14], [880, 0.34, 0.26]] },
+            error: { wave: 'sawtooth', vol: 0.1, notes: [[329.63, 0, 0.18], [246.94, 0.18, 0.3]] },
+            // Nhắc việc quan trọng (đi chợ, tiệc vừa đổi): chuông 3 nốt, lặp 2 lần cho dễ nghe
+            alert: { wave: 'sine', vol: 0.22, notes: [[1046.5, 0, 0.18], [1318.51, 0.16, 0.18], [1567.98, 0.32, 0.36], [1046.5, 1.0, 0.18], [1318.51, 1.16, 0.18], [1567.98, 1.32, 0.4]] }
+        };
+
+        function scheduleSoundTones(ctx, kind) {
+            const p = SOUND_PATTERNS[kind] || SOUND_PATTERNS.info;
+            const now = ctx.currentTime + 0.02;
+            p.notes.forEach(([freq, start, dur]) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.type = p.wave;
+                osc.frequency.setValueAtTime(freq, now + start);
+                gain.gain.setValueAtTime(0.0001, now + start);
+                gain.gain.exponentialRampToValueAtTime(p.vol, now + start + 0.02);
+                gain.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.start(now + start);
+                osc.stop(now + start + dur + 0.05);
+            });
+        }
+
+        function flushPendingSound() {
+            const ctx = nlAudioCtx;
+            if (!ctx || !pendingSoundKind || ctx.state !== 'running') return;
+            const kind = pendingSoundKind;
+            pendingSoundKind = null;
+            try { scheduleSoundTones(ctx, kind); } catch (e) { /* bỏ qua */ }
+        }
+
+        function playNotificationSound(kind) {
+            if (!soundEnabled) return;
+            const nowMs = Date.now();
+            if (nowMs - lastSoundAt < 350 && kind !== 'alert') return; // tránh chồng tiếng khi nhiều thông báo liên tiếp
+            lastSoundAt = nowMs;
+            const ctx = getNlAudioCtx();
+            if (!ctx) return;
+            try {
+                if (ctx.state === 'running') {
+                    scheduleSoundTones(ctx, kind);
+                } else {
+                    // Trình duyệt chặn tự phát âm thanh khi chưa chạm vào trang: giữ lại, phát ngay khi người dùng chạm/bấm
+                    pendingSoundKind = kind;
+                    ctx.resume().then(flushPendingSound).catch(() => {});
+                }
+            } catch (e) { /* bỏ qua */ }
+        }
+
+        function unlockNlAudio() {
+            const ctx = getNlAudioCtx();
+            if (!ctx) return;
+            if (ctx.state === 'running') { flushPendingSound(); return; }
+            ctx.resume().then(flushPendingSound).catch(() => {});
+        }
+        ['click', 'touchstart', 'keydown'].forEach((ev) => document.addEventListener(ev, unlockNlAudio, { passive: true }));
+
+        function updateSoundBtnUI() {
+            const icon = document.getElementById('sound-icon');
+            const label = document.getElementById('sound-label');
+            const btn = document.getElementById('sound-toggle-btn');
+            if (!icon || !label || !btn) return;
+            icon.className = soundEnabled ? 'fa-solid fa-volume-high text-emerald-600' : 'fa-solid fa-volume-xmark text-slate-400';
+            label.textContent = soundEnabled ? 'Âm thanh: BẬT' : 'Âm thanh: TẮT';
+            btn.classList.toggle('opacity-70', !soundEnabled);
+        }
+
+        function toggleSoundSetting() {
+            soundEnabled = !soundEnabled;
+            try { window.localStorage.setItem('phi_long_nl_sound', String(soundEnabled)); } catch (e) { /* bỏ qua */ }
+            updateSoundBtnUI();
+            if (soundEnabled) {
+                lastSoundAt = 0;
+                showToast('Đã bật âm thanh thông báo (nghe thử).', 'info', 'alert');
+            } else {
+                showToast('Đã tắt âm thanh thông báo trên thiết bị này.', 'info');
+            }
+        }
+
+        function showToast(message, type = 'success', soundKind) {
             const container = document.getElementById('toast-container');
             const colors = {
                 success: 'bg-emerald-700 text-white border-emerald-600',
@@ -886,6 +990,7 @@
             el.className = `toast-item flex items-center gap-2.5 px-4 py-3 rounded-2xl shadow-lg border text-xs font-bold ${colors[type] || colors.info}`;
             el.innerHTML = `<i class="fa-solid ${icons[type] || icons.info} text-sm shrink-0"></i><span class="leading-snug">${message}</span>`;
             container.appendChild(el);
+            playNotificationSound(soundKind || type);
             setTimeout(() => {
                 el.style.opacity = '0';
                 el.style.transform = 'translateX(20px)';
@@ -970,7 +1075,12 @@
             return changes;
         }
 
+        let suppressNextChangeSound = false;
+
         function syncAndDetectMenuChanges(activeMenus) {
+            const quietChange = suppressNextChangeSound;
+            suppressNextChangeSound = false;
+            const newlyChanged = [];
             let prevSnapshots = {};
             const hasSavedBefore = localStorage.getItem(MENU_SNAPSHOT_KEY) !== null;
             try { prevSnapshots = JSON.parse(localStorage.getItem(MENU_SNAPSHOT_KEY) || '{}'); }
@@ -992,6 +1102,7 @@
                             diffs: [...new Set([...existingDiffs, ...diffs])],
                             at: Date.now()
                         };
+                        newlyChanged.push({ menu, diffs });
                     }
                 }
             });
@@ -1003,9 +1114,15 @@
             localStorage.setItem(MENU_SNAPSHOT_KEY, JSON.stringify(currentSnapshots));
             saveChangedMenusMap(changedMap);
             updateChangedAlertUI();
+
+            if (newlyChanged.length > 0 && !quietChange) {
+                const names = newlyChanged.map(it => escHtml(it.menu.customer || 'Khách')).join(', ');
+                showToast(`🔔 ${newlyChanged.length} tiệc vừa thay đổi: ${names}`, 'info', 'alert');
+            }
         }
 
         function markMenuAsChangedLocal(menuId, diffs) {
+            suppressNextChangeSound = true;
             const idKey = String(menuId);
             const changedMap = getChangedMenusMap();
             const existingDiffs = Array.isArray(changedMap[idKey]?.diffs) ? changedMap[idKey].diffs : [];
@@ -1274,7 +1391,7 @@
             const items = getShoppingReminders(getActiveUpcomingMenus());
             const pending = takePendingShoppingNotices(items);
             if (pending.length === 0) return;
-            showToast(escHtml(buildShoppingSummary(pending, ' | ')), 'warning');
+            showToast(escHtml(buildShoppingSummary(pending, ' | ')), 'warning', 'alert');
             sendTelegramShoppingReminder(pending);
         }
 
@@ -1296,6 +1413,7 @@
         }
 
         window.addEventListener("DOMContentLoaded", async () => {
+            updateSoundBtnUI();
             await loadAllCloudData();
             setInterval(() => refreshShoppingReminders(true), 10 * 60 * 1000);
             const dateInput = document.getElementById('menu-date');
