@@ -633,10 +633,9 @@
             const t = Math.max(1, parseInt(tables, 10) || 1);
             return fixedCostTotal(item, t) / t;
         }
+        // Chỉ hiện tên, không hiện giá khung rạp cho khách
         function fixedCostLabel(item, key) {
-            return isFrameCost(item)
-                ? key + ' (' + fixedCostBase(item).toLocaleString('vi-VN') + 'đ/khung ' + RAP_TABLES_PER_FRAME + ' bàn)'
-                : key;
+            return key;
         }
         function setCartTables(v) {
             const n = parseInt(v, 10);
