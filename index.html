@@ -485,7 +485,12 @@
 
                 <div class="bg-gradient-to-br from-emerald-50 to-teal-50/70 p-4 rounded-2xl border border-emerald-200 text-center">
                     <span class="text-[11px] font-extrabold text-moc-primary uppercase tracking-wider block">Tổng Báo Giá / Bàn</span>
+                    <div class="flex items-center justify-center gap-2 my-1.5">
+                        <label for="cart-tables" class="text-[11px] font-bold text-stone-600">Số bàn dự kiến:</label>
+                        <input id="cart-tables" type="number" min="1" max="500" value="3" inputmode="numeric" oninput="setCartTables(this.value)" class="w-16 text-center text-sm font-bold border border-stone-300 rounded-lg py-1 bg-white">
+                    </div>
                     <span id="cart-total-price" class="text-2xl font-black text-moc-primary block my-0.5">0 đ</span>
+                    <span id="cart-total-all" class="text-[11px] font-bold text-stone-600 block mb-0.5"></span>
                     <span id="cart-total-note" class="text-[10px] text-stone-600 italic block font-medium">
                         <i class="fa-solid fa-circle-check text-emerald-600"></i> Đã bao gồm đầy đủ rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ...
                     </span>
@@ -612,6 +617,34 @@
         let cartSelectedFixedCostKeys = [];
 
         let globalFixedCostPerTable = 0;
+
+        // Rạp tính theo khung: 1 khung phủ RAP_TABLES_PER_FRAME bàn. Bàn ghế/chén bát và các khoản khác tính theo bàn.
+        const RAP_TABLES_PER_FRAME = 3;
+        let cartTables = 3;
+        function fixedCostBase(item) { return parseFloat(item.value || item.price || item.gia || 0) || 0; }
+        function isFrameCost(item) { return String(item.unit || item.don_vi || '').toLowerCase().trim() === 'khung'; }
+        // Tổng tiền (chưa nhân 1,2) của một khoản cho cả buổi tiệc
+        function fixedCostTotal(item, tables) {
+            const t = Math.max(1, parseInt(tables, 10) || 1);
+            return isFrameCost(item) ? Math.ceil(t / RAP_TABLES_PER_FRAME) * fixedCostBase(item) : fixedCostBase(item) * t;
+        }
+        // Chia đều ra mỗi bàn
+        function fixedCostValue(item, tables) {
+            const t = Math.max(1, parseInt(tables, 10) || 1);
+            return fixedCostTotal(item, t) / t;
+        }
+        function fixedCostLabel(item, key) {
+            return isFrameCost(item)
+                ? key + ' (' + fixedCostBase(item).toLocaleString('vi-VN') + 'đ/khung ' + RAP_TABLES_PER_FRAME + ' bàn)'
+                : key;
+        }
+        function setCartTables(v) {
+            const n = parseInt(v, 10);
+            if (isNaN(n) || n < 1) return;
+            cartTables = Math.min(n, 500);
+            updateCartUI();
+            openCartModal();
+        }
         let globalFixedCostsList = [];
 
         function normalizeCategoryText(str) {
@@ -752,11 +785,11 @@
                 globalFixedCostsList = priceCatalog.filter(p => {
                     const unit = String(p.unit || p.don_vi || "").toLowerCase().trim();
                     const key = String(p.key || p.name || p.ten_mon || "").trim();
-                    return unit === 'bàn' && key !== "";
+                    return (unit === 'bàn' || unit === 'khung') && key !== "";
                 });
 
                 globalFixedCostPerTable = globalFixedCostsList.reduce((sum, item) => {
-                    return sum + parseFloat(item.value || item.price || item.gia || 0);
+                    return sum + fixedCostValue(item, cartTables);
                 }, 0);
 
                 cartSelectedFixedCostKeys = globalFixedCostsList.map(item => String(item.key || item.name || item.ten_mon || "").trim());
@@ -1195,16 +1228,16 @@
                 return s.length % 2 !== 0 ? s[m] : (s[m - 1] + s[m]) / 2;
             };
 
-            let rapCost = 150000;
+            let rapCost = 0;
             let rapItem = globalFixedCostsList.find(p => {
                 let n = String(p.key || p.name || p.ten_mon || "").toLowerCase();
-                return n.includes('rạp') || n.includes('bàn ghế') || n.includes('chén');
+                return n.includes('rạp') && !n.includes('bàn ghế');
             });
-            if (rapItem) rapCost = parseFloat(rapItem.value || rapItem.price || rapItem.gia || 0);
+            if (rapItem) rapCost = fixedCostValue(rapItem, cartTables);
 
             const min4Dish = getMinPrice(aiStarters) + getMinPrice(aiMains) + getMinPrice(aiHotpots) + getMinPrice(aiDesserts);
 
-            let fullFixedCost = globalFixedCostPerTable;
+            let fullFixedCost = globalFixedCostsList.reduce((sum, it) => sum + fixedCostValue(it, cartTables), 0);
             let reducedFixedCost = fullFixedCost - rapCost;
             let budgetForFood = (targetPrice / 1.2) - fullFixedCost;
             let isRapIncluded = true;
@@ -1374,7 +1407,7 @@
             globalFixedCostsList.forEach(item => {
                 let key = String(item.key || item.name || item.ten_mon || "").trim();
                 let lowerKey = key.toLowerCase();
-                let val = parseFloat(item.value || item.price || item.gia || 0);
+                let val = fixedCostValue(item, cartTables);
                 let isOptional = lowerKey.includes('rạp') || lowerKey.includes('bàn ghế') || lowerKey.includes('suối') || lowerKey.includes('nước ngọt');
 
                 if (!isOptional) {
@@ -1387,7 +1420,7 @@
                     checkboxesHtml += `
                         <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border ${isChecked ? 'border-emerald-400 shadow-sm' : 'border-stone-200 opacity-60'} transition-all select-none">
                             <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleAIFixedCost('${safeKey}')" class="accent-emerald-600 cursor-pointer w-3.5 h-3.5 rounded">
-                            <span class="text-[11px] font-bold ${isChecked ? 'text-emerald-800' : 'text-stone-500'} capitalize">${key}</span>
+                            <span class="text-[11px] font-bold ${isChecked ? 'text-emerald-800' : 'text-stone-500'} capitalize">${fixedCostLabel(item, key)}</span>
                         </label>
                     `;
                 }
@@ -1482,14 +1515,14 @@
         function calculateCartTotal() {
             const selectedItems = getValidCartItems();
             const foodTotal = selectedItems.reduce((sum, d) => sum + (d.price || 0), 0);
-            let fixedTotal = 0;
+            let fixedAll = 0;
             globalFixedCostsList.forEach(item => {
                 let key = String(item.key || item.name || item.ten_mon || "").trim();
                 if (cartSelectedFixedCostKeys.includes(key)) {
-                    fixedTotal += parseFloat(item.value || item.price || item.gia || 0);
+                    fixedAll += fixedCostTotal(item, cartTables);
                 }
             });
-            return selectedItems.length > 0 ? Math.round((foodTotal + fixedTotal) * 1.2) : 0;
+            return selectedItems.length > 0 ? Math.round((foodTotal * cartTables + fixedAll) * 1.2 / cartTables) : 0;
         }
 
         function updateCartUI() {
@@ -1618,16 +1651,17 @@
 
             if (mode === 'cart') {
                 let currentCartFixedCost = 0;
+                let currentCartFixedAll = 0;
                 let excludedItems = [];
                 let checkboxesHtml = '';
 
                 globalFixedCostsList.forEach(item => {
                     let key = String(item.key || item.name || item.ten_mon || "").trim();
-                    let val = parseFloat(item.value || item.price || item.gia || 0);
+                    let val = fixedCostValue(item, cartTables);
                     let lowerKey = key.toLowerCase();
                     let isOptional = lowerKey.includes('rạp') || lowerKey.includes('bàn ghế') || lowerKey.includes('suối') || lowerKey.includes('nước ngọt');
 
-                    if (cartSelectedFixedCostKeys.includes(key)) currentCartFixedCost += val;
+                    if (cartSelectedFixedCostKeys.includes(key)) { currentCartFixedCost += val; currentCartFixedAll += fixedCostTotal(item, cartTables); }
                     else excludedItems.push(key);
 
                     if (isOptional) {
@@ -1636,7 +1670,7 @@
                         checkboxesHtml += `
                             <label class="flex items-center gap-1.5 cursor-pointer bg-white px-2.5 py-1.5 rounded-xl border ${isChecked ? 'border-emerald-400 shadow-sm' : 'border-stone-200 opacity-60'} select-none">
                                 <input type="checkbox" ${isChecked ? 'checked' : ''} onchange="toggleCartFixedCost('${safeKey}')" class="accent-emerald-600 cursor-pointer w-3.5 h-3.5 rounded">
-                                <span class="text-[11px] font-bold ${isChecked ? 'text-emerald-800' : 'text-stone-500'} capitalize">${key}</span>
+                                <span class="text-[11px] font-bold ${isChecked ? 'text-emerald-800' : 'text-stone-500'} capitalize">${fixedCostLabel(item, key)}</span>
                             </label>
                         `;
                     }
@@ -1665,7 +1699,11 @@
                     `;
                 }
 
-                let finalCartPrice = Math.round((currentTotal + currentCartFixedCost) * 1.2);
+                let totalAllTables = Math.round((currentTotal * cartTables + currentCartFixedAll) * 1.2);
+                window.lastCartTotalAll = totalAllTables;
+                let finalCartPrice = Math.round(totalAllTables / cartTables);
+                const allEl = document.getElementById('cart-total-all');
+                if (allEl) allEl.innerText = finalCartPrice > 0 ? ('Cho ' + cartTables + ' bàn: ' + totalAllTables.toLocaleString('vi-VN') + ' đ') : '';
                 document.getElementById('cart-total-price').innerText = finalCartPrice > 0 ? finalCartPrice.toLocaleString('vi-VN') + ' đ' : '0 đ';
             }
         }
@@ -1707,6 +1745,7 @@
                 `📍 <b>Địa chỉ:</b> ${address ? address : 'Không cung cấp'}\n\n` +
                 `🍽 <b>THỰC ĐƠN:</b>\n${menuText}\n` +
                 `💰 <b>Tổng tiền:</b> ${totalPrice}/Bàn\n` +
+                `🪑 <b>Số bàn:</b> ${cartTables} bàn (tổng ${(window.lastCartTotalAll || 0).toLocaleString('vi-VN')} đ)\n` +
                 `⏰ <i>${new Date().toLocaleString('vi-VN')}</i>`;
 
             try {
