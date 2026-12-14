@@ -3577,6 +3577,7 @@
                             price: parseFloat(foundPrice.value || foundPrice.price || foundPrice.gia || 0),
                             dishId: dish.id,
                             priceId: foundPrice.id,
+                            priceKey: foundPrice.key,
                             category: catLabel,
                             categoryKey: catKey
                         });
@@ -3649,7 +3650,7 @@
                                         <input type="text" inputmode="numeric" id="update-price-${item.dishId}" value="${formatVND(item.price)}" oninput="handlePriceInputFormat(this)" class="w-full bg-emerald-50/40 border border-emerald-200 rounded-lg pl-3 pr-10 py-1.5 text-xs font-extrabold text-emerald-800 focus:border-emerald-600 outline-none">
                                         <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-600">đ</span>
                                     </div>
-                                    <button onclick="updateDishPrice('${item.priceId}', '${item.dishId}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition shrink-0">
+                                    <button onclick="updateDishPrice('${item.dishId}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition shrink-0">
                                         <i class="fa-solid fa-check"></i> Lưu
                                     </button>
                                 </div>
@@ -3684,11 +3685,16 @@
             }
         }
 
-        async function updateDishPrice(priceId, dishId) {
+        async function updateDishPrice(dishId) {
             let inputEl = document.getElementById(`update-price-${dishId}`);
             let priceVal = parseVND(inputEl.value);
             if (!priceVal || priceVal <= 0) {
                 showToast("Vui lòng nhập số tiền hợp lệ!", "warning");
+                return;
+            }
+            const item = syncMatchedDishes.find(d => String(d.dishId) === String(dishId));
+            if (!item) {
+                showToast("Không tìm thấy món để cập nhật, hãy tải lại trang!", "error");
                 return;
             }
             inputEl.disabled = true;
@@ -3696,8 +3702,16 @@
             let originalHtml = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                let { error } = await _supabase.from('danh_muc_gia').update({ value: priceVal }).eq('id', priceId);
+                // Một số dòng trong danh_muc_gia có id = null -> dùng cột key để cập nhật thay thế
+                const hasValidId = item.priceId !== null && item.priceId !== undefined
+                    && String(item.priceId) !== '' && String(item.priceId) !== 'null' && String(item.priceId) !== 'undefined';
+                let query = _supabase.from('danh_muc_gia').update({ value: priceVal });
+                query = hasValidId ? query.eq('id', item.priceId) : query.eq('key', item.priceKey);
+                let { data, error } = await query.select();
                 if (error) throw error;
+                if (!data || data.length === 0) {
+                    throw new Error("Không có dòng nào được cập nhật (kiểm tra quyền/RLS của bảng danh_muc_gia)");
+                }
                 showToast(`Đã cập nhật giá thành ${formatVND(priceVal)}đ!`, "success");
                 setTimeout(() => loadSyncPriceData(), 500);
             } catch (err) {
