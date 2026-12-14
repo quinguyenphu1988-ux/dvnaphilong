@@ -38,12 +38,15 @@ const CFG={
  SB:"https://bspmwdqsylxksentufch.supabase.co",
  KEY:"sb_publishable_WP5SkUmNvNV-5Wnu7c8N4A_LSUOU0hZ",
  PHONES:["0909.05.06.17","0348.62.63.67"],   // số điện thoại / Zalo của Phi Long (số đầu dùng cho nút Gọi và Zalo)
+ COOK_KEEP:/phục vụ|nhân viên|nhân công/i, // hạng mục vẫn tính khi khách CHỈ NẤU ĂN (khớp theo tên "key" trong bảng danh_muc_gia) - sửa cho đúng bảng giá
+ AI:"https://bspmwdqsylxksentufch.supabase.co/functions/v1/chat", // Edge Function AI ("" = tắt AI, chỉ chạy theo luật)
+ LEADS:"leads",        // tên bảng Supabase lưu khách để lại SĐT ("" = tắt)
  RAP_BAN:3,            // 1 khung rạp phủ 3 bàn (giống index.html)
  KHACH:10,             // số khách / bàn
  HESO:1.2              // hệ số nhân giá (giống index.html)
 };
 /* ===== DỮ LIỆU (cùng công thức với index.html) ===== */
-let D=[],FX=[],ctx={},ready=false;
+let D=[],FX=[],ctx={},ready=false,hist=[];
 const $=s=>document.querySelector(s),fm=n=>Math.round(n).toLocaleString('vi-VN')+'đ';
 const H={apikey:CFG.KEY,Authorization:'Bearer '+CFG.KEY};
 const nz=s=>String(s||'').toLowerCase().replace(/\s+/g,' ').trim();
@@ -72,7 +75,7 @@ async function load(){
 }
 /* ===== HIỂN THỊ ===== */
 const chat=$('#chat');
-function say(h,who='b'){const d=document.createElement('div');d.className='m '+who;d.innerHTML=h;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
+function say(h,who='b'){hist.push({role:who=='u'?'user':'assistant',content:h.replace(/<[^>]+>/g,' ').replace(/&amp;/g,'&').replace(/\s+/g,' ').trim().slice(0,500)});if(hist.length>14)hist.shift();const d=document.createElement('div');d.className='m '+who;d.innerHTML=h;chat.appendChild(d);chat.scrollTop=chat.scrollHeight}
 const esc=s=>s.replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 const B=s=>'<b>'+s+'</b>';
 function chips(a){$('#chips').innerHTML=a.map(x=>`<button>${x}</button>`).join('');}
@@ -83,16 +86,16 @@ $('#call').href='tel:'+tel();
 const LB={starter:'Khai vị',main:'Món chính',hotpot:'Lẩu',rice:'Cơm / mì',dessert:'Tráng miệng'};
 const med=a=>{a=a.map(x=>x.price).sort((x,y)=>x-y);return a.length?a[a.length>>1]:0};
 const isRap=k=>/rạp/i.test(k)&&!/bàn ghế/i.test(k);
-const fixedPer=(t,noRap)=>FX.reduce((s,f)=>s+((noRap&&isRap(f.key))?0:(f.frame?Math.ceil(t/CFG.RAP_BAN)*f.v:f.v*t)/t),0);
+const fixedPer=(t,noRap,cook)=>FX.reduce((s,f)=>s+(cook?(CFG.COOK_KEEP.test(f.key)?(f.frame?Math.ceil(t/CFG.RAP_BAN)*f.v:f.v*t)/t:0):((noRap&&isRap(f.key))?0:(f.frame?Math.ceil(t/CFG.RAP_BAN)*f.v:f.v*t)/t)),0);
 function hasConflict(n,cur){const T=[' cá ',' bò ',' gà ',' heo ',' tôm ',' mực ',' cua ',' ghẹ ',' dê ',' vịt ',' ếch ',' lươn ',' chả ',' nem '],d=' '+n.toLowerCase()+' ',my=T.filter(x=>d.includes(x));
  if(!my.length)return false;
  return cur.some(e=>{if(!e||e.includes('5 món')||n.toLowerCase().includes('5 món'))return false;const pe=' '+e.toLowerCase()+' ';return my.some(x=>pe.includes(x))})}
-function build(target,t){
+function build(target,t,cook){
  const P={starter:[],main:[],hotpot:[],rice:[],dessert:[]};D.forEach(d=>P[d.role]&&P[d.role].push(d));
  const mn=a=>a.length?Math.min(...a.map(x=>x.price)):0,medB=med(P.starter)+2*med(P.main)+med(P.hotpot)+med(P.dessert);
  let noRap=false,bf;
- if(target){bf=target/CFG.HESO-fixedPer(t,false);
-  if(bf<Math.max(350000,(mn(P.starter)+mn(P.main)+mn(P.hotpot)+mn(P.dessert))*.85)){noRap=true;bf=target/CFG.HESO-fixedPer(t,true);if(bf<=0)return null}
+ if(target){bf=target/CFG.HESO-fixedPer(t,false,cook);
+  if(!cook&&bf<Math.max(350000,(mn(P.starter)+mn(P.main)+mn(P.hotpot)+mn(P.dessert))*.85)){noRap=true;bf=target/CFG.HESO-fixedPer(t,true);if(bf<=0)return null}
  }else bf=medB;
  const rnd=a=>a[Math.floor(Math.random()*a.length)];
  let best=null,bs=1e18;
@@ -109,78 +112,142 @@ function build(target,t){
   const food=m.reduce((x,y)=>x+y.price,0),sc=Math.abs(food-bf)+pen;
   if(sc<bs){bs=sc;best={pick:m,food}}
  }
- best.noRap=noRap;best.price=Math.round((best.food+fixedPer(t,noRap))*CFG.HESO);return best;
+ best.noRap=noRap;best.cook=!!cook;best.price=Math.round((best.food+fixedPer(t,noRap,cook))*CFG.HESO);return best;
 }
 function menuHTML(m){
  const tier=m.price>=2500000?'VIP':m.price>=1900000?'Cao Cấp':'Tiêu Chuẩn';
- return '<table>'+m.pick.map(p=>`<tr><td>${LB[p.role]}</td><td>${esc(p.name)}</td></tr>`).join('')+`<tr class="t"><td>Thực đơn ${tier}</td><td class="p">${fm(m.price)} / bàn</td></tr></table>`+
-  (m.noRap?'<i>Mức giá này chưa gồm rạp, các hạng mục còn lại đã tính trọn gói.</i>':'<i>Trọn gói: rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ.</i>');
+ const head=m.cook?'Thực đơn nấu ăn':'Thực đơn '+tier;
+ return '<table>'+m.pick.map(p=>`<tr><td>${LB[p.role]}</td><td>${esc(p.name)}</td></tr>`).join('')+`<tr class="t"><td>${head}</td><td class="p">${fm(m.price)} / bàn</td></tr></table>`+
+  (m.cook?'<i>Gói chỉ nấu ăn: chưa gồm rạp, bàn ghế, chén đũa, trang trí. Cần thêm hạng mục nào nhân viên sẽ cộng thêm cho anh/chị.</i>':
+  m.noRap?'<i>Mức giá này chưa gồm rạp, các hạng mục còn lại đã tính trọn gói.</i>':'<i>Trọn gói: rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ.</i>');
 }
 /* ===== HIỂU CÂU KHÁCH ===== */
 const TYPES=[["cưới",/cưới|vu qui|hỷ|đính hôn|tân hôn/],["giỗ",/giỗ|cúng/],["thôi nôi / đầy tháng",/thôi nôi|đầy tháng/],["tân gia",/tân gia/],["sinh nhật / mừng thọ",/sinh nhật|thọ/],["công ty / liên hoan",/công ty|liên hoan|tất niên|khai trương|hội nghị|tổng kết/]];
+const NO=/không|ko\b|thôi|để sau|chưa muốn|khỏi/;
 function parse(t){
- t=t.toLowerCase();ctx._new=0;
- let m=t.match(/(\d+)\s*(bàn|mâm)/);if(m){ctx.tables=+m[1];ctx._new=1}
- m=t.match(/(\d+)\s*khách/);if(m&&!ctx.tables)ctx.tables=Math.ceil(m[1]/CFG.KHACH);
+ t=t.toLowerCase();ctx._new=0;ctx._scopeNew=0;ctx._cap=0;ctx._dateNew=0;
+ const aw=ctx.await;
+ let m=t.match(/(\d+)\s*(bàn|mâm)/);if(m){ctx.tables=+m[1];ctx._new=1;ctx._cap=1}
+ else if(aw=='tables'&&(m=t.match(/^\s*(\d+)\s*$/))){ctx.tables=+m[1];ctx._new=1;ctx._cap=1}
+ m=t.match(/(\d+)\s*khách/);if(m&&!ctx.tables){ctx.tables=Math.ceil(m[1]/CFG.KHACH);ctx._cap=1}
  m=t.match(/(\d+(?:[.,]\d+)?)\s*(triệu|tr|củ|k|nghìn|ngàn)\b/);
  if(m){let v=parseFloat(m[1].replace(',','.'));v*=/k|nghìn|ngàn/.test(m[2])?1e3:1e6;
-  if(/tổng|cả tiệc|toàn bộ/.test(t)&&ctx.tables)v/=ctx.tables;ctx.budget=v;ctx._new=1}
- for(const [k,re] of TYPES)if(re.test(t)){ctx.type=k;break}
- m=t.match(/(?:ngày|vào)\s*(\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?)/);if(m)ctx.date=m[1];
+  if(/tổng|cả tiệc|toàn bộ/.test(t)&&ctx.tables)v/=ctx.tables;ctx.budget=v;ctx._new=1;ctx._cap=1}
+ else if(aw=='budget'&&/tư vấn giúp|chưa rõ|chưa biết|phổ biến|bao nhiêu cũng/.test(t)){ctx.budgetSkip=1;ctx._cap=1}
+ for(const [k,re] of TYPES)if(re.test(t)){ctx.type=k;ctx._cap=1;break}
+ /* gói dịch vụ: trọn gói (nấu + trang trí) hay chỉ nấu ăn */
+ if(/chỉ nấu|nấu thôi|chỉ cần nấu|chỉ ăn|chỉ thực đơn|không cần (rạp|trang trí)|có sẵn rạp|tự trang trí|tự lo rạp/.test(t)){ctx.scope='cook';ctx._scopeNew=1;ctx._cap=1}
+ else if(/trọn gói|trọn bộ|full|nấu.*trang trí|cả rạp|đầy đủ|bao gồm rạp/.test(t)||(aw=='scope'&&/chưa rõ|cả hai/.test(t))){ctx.scope='full';ctx._scopeNew=1;ctx._cap=1}
+ /* khu vực */
+ const looksQ=/giá|bao nhiêu|thực đơn|menu|rạp|\?|đắt|mắc/.test(t);
+ if(aw=='area'&&!looksQ&&t.length<=70&&!/\d{9}/.test(t.replace(/[\s.\-]/g,''))){
+  const v=t.replace(/^(nhà |em |anh |chị |tiệc )?(ở|tại|khu vực|tổ chức ở|tổ chức tại)\s+/i,'').trim();if(v){ctx.area=v;ctx._cap=1}}
+ else if(!ctx.area&&(m=t.match(/(?:ở|tại|khu vực)\s+((?:quận|huyện|tp\.?|thành phố|thị xã|xã|phường|tỉnh)[^,.\n]{1,40})/))){ctx.area=m[1].trim();ctx._cap=1}
+ /* ngày (không bắt buộc) */
+ m=t.match(/(?:ngày|vào)\s*(\d{1,2}[\/\-.]\d{1,2}(?:[\/\-.]\d{2,4})?)/);if(m){ctx.date=m[1];ctx._cap=1;ctx._dateNew=1}
+ else if(aw=='date'&&!ctx.date){ctx.date=/chưa/.test(t)?'chưa chốt':t.slice(0,40);ctx._cap=1;ctx._dateNew=1}
  return t;
 }
 function ask(){
- if(!ctx.type){chips(['Tiệc cưới','Đám giỗ','Thôi nôi / đầy tháng','Tân gia','Công ty / liên hoan']);return 'Anh/chị tổ chức '+B('loại tiệc nào')+' để em tư vấn thực đơn cho hợp ạ?'}
- if(!ctx.tables){chips(['10 mâm','20 mâm','30 mâm','50 mâm']);return 'Dự kiến khoảng '+B('bao nhiêu mâm')+' (mỗi bàn '+CFG.KHACH+' khách) ạ?'}
- if(!ctx.budget){chips(['2 triệu/mâm','2,5 triệu/mâm','3 triệu/mâm','Tư vấn giúp em']);return 'Anh/chị dự kiến '+B('ngân sách mỗi mâm')+' khoảng bao nhiêu? Nếu chưa rõ em sẽ đề xuất mức phổ biến.'}
- if(!ctx.date){chips(['Cuối tuần này','Tháng sau','Chưa chốt ngày']);return 'Tiệc dự kiến '+B('ngày nào')+' ạ? Ngày đẹp bên em thường được đặt trước khá sớm.'}
- if(!ctx.phone){chips([]);return 'Để giữ lịch và gửi báo giá chi tiết, anh/chị cho em xin '+B('số điện thoại')+' nhé. Bên em sẽ gọi lại trong giờ làm việc.'}
- chips(['Đổi thực đơn khác','Báo giá rạp','Giảm bớt chi phí']);return 'Anh/chị muốn em điều chỉnh gì thêm không ạ?';
+ const S=(w,c,q)=>{ctx.await=w;chips(c);return q};
+ if(!ctx.type)return S('type',['Tiệc cưới','Đám giỗ','Thôi nôi / đầy tháng','Tân gia','Công ty / liên hoan'],'Anh/chị tổ chức '+B('loại tiệc nào')+' để em tư vấn thực đơn cho hợp ạ?');
+ if(!ctx.tables)return S('tables',['10 mâm','20 mâm','30 mâm','50 mâm'],'Dự kiến khoảng '+B('bao nhiêu mâm')+' (mỗi bàn '+CFG.KHACH+' khách) ạ?');
+ if(!ctx.scope)return S('scope',['Trọn gói: nấu ăn + trang trí','Chỉ nấu ăn thôi','Chưa rõ, báo trọn gói trước'],'Anh/chị muốn bên em '+B('lo trọn gói')+' (nấu ăn + rạp, bàn ghế, trang trí) hay '+B('chỉ nấu ăn')+' thôi ạ? Hai gói tính giá khác nhau nên em hỏi để báo đúng.');
+ if(!ctx.budget&&!ctx.budgetSkip)return S('budget',['2 triệu/mâm','2,5 triệu/mâm','3 triệu/mâm','Tư vấn giúp em'],'Anh/chị dự kiến '+B('ngân sách mỗi mâm')+' khoảng bao nhiêu? Nếu chưa rõ em sẽ đề xuất mức phổ biến.');
+ if(!ctx.area)return S('area',CFG.AREAS||[],'Tiệc tổ chức ở '+B('khu vực nào')+' ạ (quận/huyện, tỉnh/thành)? Em kiểm tra lịch đội nấu và phí di chuyển cho đúng địa điểm.');
+ if(!ctx.phone&&(ctx.phoneAsks|0)<2){ctx.phoneAsks=(ctx.phoneAsks|0)+1;return S('phone',['Em nhắn Zalo','Để sau'],'Anh/chị cho em xin '+B('số điện thoại')+' để nhân viên gửi báo giá chi tiết và giữ lịch đội nấu nhé. Bên em sẽ gọi lại trong giờ làm việc ạ.')}
+ if(!ctx.date&&!ctx.dateAsked){ctx.dateAsked=1;return S('date',['Cuối tuần này','Tháng sau','Chưa chốt ngày'],'Nếu đã có '+B('ngày dự kiến')+' anh/chị cho em xin luôn nhé, chưa chốt cũng không sao ạ.')}
+ return S('',['Đổi thực đơn khác','Báo giá rạp','Giảm bớt chi phí'],'Anh/chị muốn em điều chỉnh gì thêm không ạ?');
 }
 function offer(mult=1){
+ ctx.offered=1;
  if(!ready)return 'Hiện em chưa tải được bảng giá, anh/chị để lại số điện thoại để nhân viên báo giá chính xác nhé.';
- const t=ctx.tables||10,m=build(ctx.budget?ctx.budget*mult:0,t);
+ const t=ctx.tables||10,cook=ctx.scope=='cook',m=build(ctx.budget?ctx.budget*mult:0,t,cook);
  if(!m)return 'Mức ngân sách này chưa đủ lên mâm trọn gói ạ. Anh/chị để lại số điện thoại, bên em tư vấn phương án phù hợp (bớt hạng mục hoặc đổi món) nhé.';
  ctx.last=m;
- let s=(ctx.type?`Với tiệc ${ctx.type}`:'Em gợi ý')+(ctx.tables?` ${ctx.tables} bàn`:'')+', em đề xuất thực đơn cân đối khai vị, món chính, lẩu và tráng miệng:'+menuHTML(m);
+ let s=(ctx.type?`Với tiệc ${ctx.type}`:'Em gợi ý')+(ctx.tables?` ${ctx.tables} bàn`:'')+(cook?' (chỉ nấu ăn)':' (trọn gói)')+', em đề xuất thực đơn cân đối khai vị, món chính, lẩu và tráng miệng:'+menuHTML(m);
  if(ctx.tables)s+=`\nTạm tính ${B(ctx.tables+' bàn')}: ${B(fm(m.price*ctx.tables))}.`;
  if(ctx.budget&&m.price>ctx.budget*mult*1.05)s+='\nMâm đủ món thấp nhất bên em hiện khoảng '+B(fm(m.price)+'/bàn')+', cao hơn ngân sách anh/chị một chút. Nếu cần, nhân viên sẽ tư vấn thêm cách tối ưu.';
  return s+'\n<i>Giá tham khảo, có thể thay món theo ý gia chủ.</i>';
 }
+function saveLead(patch){
+ if(!CFG.LEADS)return;
+ try{
+  if(patch){fetch(CFG.SB+'/rest/v1/'+CFG.LEADS+'?phone=eq.'+encodeURIComponent(ctx.phone),{method:'PATCH',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(patch)}).catch(()=>{});return}
+  const body={phone:ctx.phone,khu_vuc:ctx.area||null,loai_tiec:ctx.type||null,so_ban:ctx.tables||null,ngan_sach:ctx.budget||null,
+   goi:ctx.scope=='cook'?'chi_nau_an':'tron_goi',thuc_don:ctx.last?ctx.last.pick.map(x=>x.name).join(', '):null,gia_ban:ctx.last?ctx.last.price:null,ngay:ctx.date||null};
+  fetch(CFG.SB+'/rest/v1/'+CFG.LEADS,{method:'POST',headers:{...H,'Content-Type':'application/json',Prefer:'return=minimal'},body:JSON.stringify(body)}).catch(()=>{});
+ }catch(e){}
+}
 function lead(p){
- ctx.phone=p;
- const sum=`Khách: ${p}\nTiệc: ${ctx.type||'?'} - ${ctx.tables||'?'} bàn - ${ctx.budget?fm(ctx.budget)+'/bàn':'chưa rõ NS'} - ngày ${ctx.date||'chưa chốt'}`+(ctx.last?`\nThực đơn: ${ctx.last.pick.map(x=>x.name).join(', ')} (${fm(ctx.last.price)}/bàn)`:'');
+ ctx.phone=p;saveLead();
+ const sum=`Khách: ${p}\nKhu vực: ${ctx.area||'?'}\nTiệc: ${ctx.type||'?'} - ${ctx.tables||'?'} bàn - ${ctx.scope=='cook'?'chỉ nấu ăn':'trọn gói'} - ${ctx.budget?fm(ctx.budget)+'/bàn':'chưa rõ NS'} - ngày ${ctx.date||'chưa chốt'}`+(ctx.last?`\nThực đơn: ${ctx.last.pick.map(x=>x.name).join(', ')} (${fm(ctx.last.price)}/bàn)`:'');
  try{navigator.clipboard.writeText(sum)}catch(e){}
- return 'Cảm ơn anh/chị! Em đã ghi nhận số '+B(p)+'. Anh/chị cũng có thể nhắn trực tiếp qua <a href="https://zalo.me/'+tel()+'">Zalo</a> hoặc gọi <a href="tel:'+tel(0)+'">'+CFG.PHONES[0]+'</a> / <a href="tel:'+tel(1)+'">'+CFG.PHONES[1]+'</a> để được chốt nhanh hơn.';
+ return 'Cảm ơn anh/chị! Em đã ghi nhận số '+B(p)+', nhân viên sẽ gọi lại sớm. Nếu cần gấp, anh/chị nhắn <a href="https://zalo.me/'+tel()+'">Zalo</a> hoặc gọi <a href="tel:'+tel(0)+'">'+CFG.PHONES[0]+'</a> / <a href="tel:'+tel(1)+'">'+CFG.PHONES[1]+'</a> để chốt nhanh hơn.';
 }
 /* ===== BỘ NÃO TƯ VẤN ===== */
 function reply(raw){
  const t=parse(raw);let a='';
- const ph=raw.replace(/[\s.\-]/g,'').match(/0\d{9}/);
- if(ph)a=lead(ph[0]);
+ const pm=raw.replace(/[\s.\-]/g,'').match(/(?:^|\D)((?:\+?84|0)\d{9})(?!\d)/),ph=pm&&pm[1].replace(/^\+?84/,'0');
+ if(ctx.phone&&ctx._dateNew)saveLead({ngay:ctx.date});
+ if(ph)a=lead(ph);
+ else if(ctx.await=='phone'&&(NO.test(t)||/zalo/.test(t))){ctx.phoneAsks=2;
+  a='Dạ không sao ạ. Anh/chị nhắn '+'<a href="https://zalo.me/'+tel()+'">Zalo</a> hoặc gọi <a href="tel:'+tel(0)+'">'+CFG.PHONES[0]+'</a> khi tiện, nhân viên sẽ báo giá chi tiết ngay ạ.'}
  else if(/đắt|mắc|cao quá|giảm|bớt|rẻ hơn|tiết kiệm/.test(t)){
-  ctx.budget=ctx.budget||(ctx.last?ctx.last.tot:0);
-  a='Em hiểu ạ, tiệc lớn ai cũng muốn tối ưu chi phí. Thay vì cắt chất lượng, em đề xuất giữ đủ món chủ lực và đổi 1-2 món sang lựa chọn gần giá hơn, đồng thời chọn gói rạp vừa đủ số bàn:\n'+offer(.88);
+  ctx.budget=ctx.budget||(ctx.last?ctx.last.price:0);
+  a='Em hiểu ạ, tiệc lớn ai cũng muốn tối ưu chi phí. Thay vì cắt chất lượng, em đề xuất giữ đủ món chủ lực và đổi 1-2 món sang lựa chọn gần giá hơn'+(ctx.scope=='cook'?'':', đồng thời chọn gói rạp vừa đủ số bàn')+':\n'+offer(.88);
  }
- else if(/rạp|trang trí|bàn ghế|chén|bát|cổng|gia tiên|phông/.test(t))
-  a='Giá trọn gói của bên em đã bao gồm '+B('rạp, bàn ghế, chén đũa, nước ngọt, suối và phục vụ')+'. Bên em còn có mẫu trang trí cổng rạp, gia tiên, phông chụp hình để anh/chị chọn. Nếu nhà đã có sẵn rạp hoặc muốn bỏ hạng mục nào, nhân viên sẽ tính lại bớt cho gọn ạ.';
- else if(/thực đơn|menu|món|gợi ý|tư vấn giúp|đổi/.test(t)||/giá|bao nhiêu|chi phí|báo giá/.test(t)){
-  if(!ctx.tables&&!ctx.budget){a='Để báo giá sát nhất, em cần biết số mâm trước ạ. '+ask();chips(['10 mâm','20 mâm','30 mâm']);send.skip=1}
+ else if(ctx._scopeNew&&ctx.offered)a='Dạ em tính lại theo gói '+B(ctx.scope=='cook'?'chỉ nấu ăn':'trọn gói')+' cho anh/chị:\n'+offer();
+ else if(!ctx._scopeNew&&/rạp|trang trí|bàn ghế|chén|bát|cổng|gia tiên|phông/.test(t))
+  a='Bên em nhận '+B('trọn gói')+' (nấu ăn + '+B('rạp, bàn ghế, chén đũa, nước ngọt, suối, phục vụ')+', có mẫu trang trí cổng rạp, gia tiên, phông chụp hình) hoặc '+B('chỉ nấu ăn')+' nếu nhà đã có sẵn rạp. Nhân viên sẽ tính lại cho gọn theo đúng nhu cầu ạ.';
+ else if(/thực đơn|menu|món|gợi ý|đổi/.test(t)||/giá|bao nhiêu|chi phí|báo giá/.test(t)){
+  if(!ctx.tables){a='Để báo giá sát nhất, em cần biết số mâm trước ạ.'}
   else a=offer();
  }
  else if(/cọc|đặt lịch|giữ lịch|còn ngày|lịch/.test(t))
-  a='Để giữ lịch, anh/chị chỉ cần cho em ngày tổ chức và số điện thoại. Bên em sẽ xác nhận lịch và hướng dẫn đặt cọc. Ngày đẹp thường được đặt sớm nên nếu đã chốt ngày thì nên giữ chỗ sớm ạ.';
- else if(ctx._new&&ctx.tables)a=offer();
- else if(/xin chào|^chào|hello|^hi\b|alo/.test(t))a='Dạ em chào anh/chị! Em là trợ lý của DVNA Phi Long, chuyên tiệc cưới và tiệc mâm. ';
+  a='Để giữ lịch, anh/chị cho em xin số điện thoại và khu vực tổ chức, bên em sẽ kiểm tra lịch đội nấu, xác nhận và hướng dẫn đặt cọc ạ.';
+ else if(ctx._new&&ctx.offered)a=offer();
+ else if(/xin chào|^chào|hello|^hi\b|alo/.test(t))a='Dạ em chào anh/chị! Em là trợ lý của DVNA Phi Long, chuyên tiệc cưới và tiệc mâm.';
  else if(/mấy người|bao nhiêu khách|một mâm|1 mâm/.test(t))a=`Một mâm của bên em dành cho ${CFG.KHACH} khách ạ. Nếu tiệc ${CFG.KHACH*20} khách thì khoảng 20 mâm.`;
- else a='Dạ em đã ghi nhận ạ. ';
- if(!send.skip&&!ph)a+=(a.endsWith(' ')||/<\/table>|<i>/.test(a)?'\n\n':'\n\n')+ask();
- else if(ph)ask();
- send.skip=0;return a;
+ else{if(!ctx._cap&&CFG.AI){ctx._needAI=1;return ''}a=ctx._cap?'':FALLBACK}
+ return finish(a,ph);
+}
+const FALLBACK='Dạ em chưa rõ ý anh/chị lắm. Anh/chị trả lời giúp em câu dưới đây hoặc nhắn Zalo để nhân viên hỗ trợ trực tiếp ạ.';
+function finish(a,ph){
+ if(!ph&&!ctx.offered&&ctx.type&&ctx.tables&&ctx.scope&&(ctx.budget||ctx.budgetSkip))a+=(a?'\n\n':'')+offer();
+ const q=ask();if(q)a+=(a?'\n\n':'')+q;
+ return a;
+}
+/* ===== AI: chỉ xử lý câu hỏi tự do mà luật không hiểu ===== */
+function applyFields(f){let ph=null;f=f||{};
+ const n=+f.tables;if(n>=1&&n<=500)ctx.tables=Math.round(n);
+ if(TYPES.some(x=>x[0]==f.type))ctx.type=f.type;
+ if(f.scope=='full'||f.scope=='cook')ctx.scope=f.scope;
+ if(typeof f.area=='string'&&f.area.trim()&&f.area.length<=60)ctx.area=f.area.trim().toLowerCase();
+ const b=+f.budget;if(b>=3e5&&b<=2e7)ctx.budget=b;
+ if(typeof f.date=='string'&&f.date.trim()&&!ctx.date)ctx.date=f.date.trim().slice(0,40);
+ if(typeof f.phone=='string'&&!ctx.phone){const d=f.phone.replace(/[\s.\-]/g,'');if(/^(?:\+?84|0)\d{9}$/.test(d))ph=d.replace(/^\+?84/,'0')}
+ return ph}
+async function replyAI(raw){
+ ctx._needAI=0;const r=reply(raw);
+ if(!ctx._needAI)return r;
+ const tp=document.createElement('div');tp.className='m b';tp.innerHTML='<i>Em đang soạn câu trả lời…</i>';chat.appendChild(tp);chat.scrollTop=chat.scrollHeight;
+ let ans='',f={};
+ try{const c=new AbortController(),to=setTimeout(()=>c.abort(),12000);
+  const res=await fetch(CFG.AI,{method:'POST',signal:c.signal,headers:{...H,'Content-Type':'application/json'},
+   body:JSON.stringify({messages:hist.slice(-9),state:{type:ctx.type,tables:ctx.tables,scope:ctx.scope,area:ctx.area,budget:ctx.budget,coSDT:!!ctx.phone,date:ctx.date}})});
+  clearTimeout(to);const j=await res.json();ans=String(j.answer||'');f=j.fields||{};
+ }catch(e){}
+ tp.remove();
+ const key=()=>[ctx.tables,ctx.scope,ctx.budget].join('|'),before=key(),ph=applyFields(f);
+ let a=ans?esc(ans):FALLBACK;
+ if(ph)a+='\n\n'+lead(ph);
+ else if(ctx.offered&&key()!=before)a+='\n\n'+offer();
+ return finish(a,ph);
 }
 function send(t){
  t=(t||$('#in').value).trim();if(!t)return;$('#in').value='';
- say(esc(t),'u');setTimeout(()=>say(reply(t)),450);
+ say(esc(t),'u');setTimeout(async()=>say(await replyAI(t)),450);
 }
 $('#f').onsubmit=e=>{e.preventDefault();send()};
 load();
