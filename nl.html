@@ -181,31 +181,8 @@
         }
         #menus-container { padding-bottom: 80px; }
     </style>
-    <link rel="manifest" href="/manifest.webmanifest">
-    <meta name="theme-color" content="#047857">
 </head>
 <body class="min-h-screen antialiased selection:bg-emerald-200 selection:text-emerald-950">
-    <!-- MÀN HÌNH ĐĂNG NHẬP -->
-    <div id="login-overlay" class="hidden fixed inset-0 z-[9999] flex items-center justify-center p-4" style="background:linear-gradient(160deg,#eef7f2 0%,#f4faf7 50%,#edf6f9 100%)">
-        <div class="w-full max-w-sm bg-white rounded-3xl shadow-xl border border-emerald-100 p-6 space-y-4">
-            <div class="text-center space-y-1">
-                <div class="w-14 h-14 mx-auto rounded-2xl bg-emerald-100 text-emerald-700 flex items-center justify-center text-2xl"><i class="fa-solid fa-lock"></i></div>
-                <h1 class="text-lg font-extrabold text-emerald-950">Phi Long - Quản Lý Tiệc</h1>
-                <p class="text-xs text-slate-500">Đăng nhập để tiếp tục</p>
-            </div>
-            <div>
-                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" for="login-email">Email</label>
-                <input id="login-email" type="email" autocomplete="username" class="form-input" onkeydown="if(event.key==='Enter')document.getElementById('login-password').focus()">
-            </div>
-            <div>
-                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" for="login-password">Mật khẩu</label>
-                <input id="login-password" type="password" autocomplete="current-password" class="form-input" onkeydown="if(event.key==='Enter')doLogin()">
-            </div>
-            <div id="login-error" class="hidden text-xs font-bold text-red-600 bg-red-50 border border-red-200 rounded-xl px-3 py-2" role="alert"></div>
-            <button id="login-btn" type="button" onclick="doLogin()" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-extrabold text-sm hover:bg-emerald-800 transition cursor-pointer">Đăng nhập</button>
-        </div>
-    </div>
-
 
     <!-- TOAST CONTAINER -->
     <div id="toast-container"></div>
@@ -233,10 +210,6 @@
                     <i id="sound-icon" class="fa-solid fa-volume-high text-emerald-600"></i>
                     <span id="sound-label" class="hidden sm:inline">Âm thanh: BẬT</span>
                 </button>
-
-                <button id="push-btn" type="button" onclick="enablePush()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-emerald-300 bg-white text-xs font-bold text-emerald-800 hover:bg-emerald-50 transition cursor-pointer"><i class="fa-solid fa-bell"></i><span id="push-label" class="hidden sm:inline">Bật thông báo</span></button>
-
-                <button id="logout-btn" type="button" onclick="doLogout()" class="flex items-center gap-1.5 px-3 py-2 rounded-xl border border-slate-300 bg-white text-xs font-bold text-slate-700 hover:bg-slate-50 transition cursor-pointer"><i class="fa-solid fa-right-from-bracket"></i><span class="hidden sm:inline">Đăng xuất</span></button>
 
                 <div id="changed-party-alert" class="hidden cursor-pointer bg-sky-600 text-white px-3 py-2 rounded-xl shadow-md hover:bg-sky-700 transition-all animate-pulse" onclick="jumpToChangedParty()">
                     <div class="flex items-center gap-2">
@@ -281,9 +254,6 @@
             <button onclick="switchTab('tab-sync-price'); loadSyncPriceData();" id="btn-tab-sync-price" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center gap-2 transition-all text-slate-600 hover:bg-emerald-50/60 border border-transparent">
                 <i class="fa-solid fa-tags"></i> Kiểm Tra Giá Món
             </button>
-            <button onclick="switchTab('tab-decor')" id="btn-tab-decor" class="tab-btn px-4 py-2.5 rounded-xl font-semibold text-xs flex items-center gap-2 transition-all text-slate-600 hover:bg-emerald-50/60 border border-transparent">
-                <i class="fa-solid fa-archway"></i> Trang Trí
-            </button>
         </div>
     </nav>
 
@@ -309,6 +279,10 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tên Món Ăn *</label>
                                 <input type="text" id="dish-name" placeholder="VD: Lẩu Cua Đồng, Vịt Quay Da Giòn..." class="form-input">
+                                <button type="button" id="btn-ai-fill" onclick="suggestDishWithAI()" class="mt-2 w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5">
+                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền nguyên liệu &amp; định lượng (AI)
+                                </button>
+                                <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">Định lượng tính cho 1 bàn 10 người. Hãy kiểm tra và sửa trước khi lưu (bấm vào tên nguyên liệu để sửa). Hình ảnh có thể thêm sau.</p>
                             </div>
 
                             <div class="grid grid-cols-1 gap-3">
@@ -318,7 +292,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1 flex justify-between items-center">
-                                        <span>Link Hình Ảnh (Để trống AI tự tạo)</span>
+                                        <span>Link Hình Ảnh (Có thể để trống, thêm sau)</span>
                                         <span id="ai-generating-status" class="hidden text-[10px] text-emerald-600 font-extrabold animate-pulse"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> AI đang tạo ảnh...</span>
                                     </label>
                                     <input type="text" id="dish-image" placeholder="https://i.postimg.cc/..." class="form-input text-sky-700">
@@ -469,6 +443,7 @@
                             </div>
                             <select id="dish-filter-group" class="form-input py-2 text-xs sm:w-44" onchange="filterDishes()">
                                 <option value="">Tất cả nhóm món</option>
+                                <option value="chua-co-anh">Món chưa có ảnh</option>
                                 <option value="gỏi">Gỏi / Nộm</option>
                                 <option value="đồ nguội">Đồ nguội / Chả</option>
                                 <option value="món phụ đồ nguội">Món phụ đồ nguội</option>
@@ -726,47 +701,6 @@
                 </div>
             </div>
         </div>
-
-        <!-- TAB TRANG TRÍ: cổng rạp, gia tiên, phông chụp hình (hiển thị ở index.html) -->
-        <div id="tab-decor" class="tab-content space-y-6">
-            <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-                <div class="lg:col-span-4 lg:sticky lg:top-[132px]">
-                    <div class="app-card p-5 space-y-4">
-                        <div class="flex items-center justify-between border-b border-emerald-100 pb-3">
-                            <h3 id="decor-form-title" class="text-sm font-extrabold text-emerald-950 flex items-center gap-2">
-                                <span class="w-7 h-7 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center"><i class="fa-solid fa-plus text-xs"></i></span>
-                                THÊM MẪU TRANG TRÍ
-                            </h3>
-                            <button type="button" onclick="resetDecorForm()" class="text-xs font-semibold text-slate-500 hover:text-emerald-700 px-2 py-1 rounded-lg hover:bg-emerald-50 transition cursor-pointer"><i class="fa-solid fa-rotate-left"></i> Làm mới</button>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" for="decor-name">Tên mẫu *</label>
-                            <input type="text" id="decor-name" placeholder="VD: Cổng rạp hoa hồng trắng" class="form-input">
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" for="decor-category">Loại</label>
-                            <select id="decor-category" class="form-input">
-                                <option>Cổng Rạp</option>
-                                <option>Gia Tiên</option>
-                                <option>Phông Chụp Hình</option>
-                                <option>Trang Trí Khác</option>
-                            </select>
-                        </div>
-                        <div>
-                            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1" for="decor-image">Link hình ảnh *</label>
-                            <input type="text" id="decor-image" placeholder="https://i.postimg.cc/..." class="form-input text-sky-700" oninput="previewDecorImage()">
-                            <img id="decor-preview" alt="Ảnh xem trước" class="hidden mt-2 w-full h-40 object-cover rounded-2xl border border-emerald-200">
-                        </div>
-                        <button id="btn-save-decor" type="button" onclick="saveDecor()" class="w-full py-3 rounded-xl bg-emerald-700 text-white font-extrabold text-sm hover:bg-emerald-800 transition cursor-pointer">Lưu mẫu trang trí</button>
-                        <p class="text-[11px] text-slate-500">Mẫu lưu ở đây sẽ tự hiện trong tab "Trang Trí" của trang báo giá (index.html).</p>
-                    </div>
-                </div>
-                <div class="lg:col-span-8 space-y-4">
-                    <div id="decor-filters" class="flex flex-wrap gap-2"></div>
-                    <div id="decor-list" class="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4"></div>
-                </div>
-            </div>
-        </div>
     </main>
 
     <!-- FOOTER DESKTOP -->
@@ -792,10 +726,6 @@
         <button onclick="switchTab('tab-sync-price'); loadSyncPriceData();">
             <i class="fa-solid fa-tags"></i>
             <span>Giá món</span>
-        </button>
-        <button onclick="switchTab('tab-decor')">
-            <i class="fa-solid fa-archway"></i>
-            <span>Trang trí</span>
         </button>
     </div>
 
@@ -1414,272 +1344,8 @@
             showToast(n > 0 ? `Đã tích chọn ${n} tiệc cần đi chợ. Kiểm tra số bàn rồi bấm tính toán.` : 'Không có tiệc nào để tích chọn.', n > 0 ? 'success' : 'info');
         }
 
-
-        // ==========================================
-        // ĐĂNG NHẬP (Supabase Auth)
-        // ==========================================
-        async function requireLogin() {
-            _supabase.auth.onAuthStateChange((event) => {
-                if (event === 'SIGNED_OUT') window.location.reload();
-            });
-            let session = null;
-            try {
-                const { data } = await _supabase.auth.getSession();
-                session = data && data.session;
-            } catch (e) { session = null; }
-            if (session) return;
-            document.getElementById('login-overlay').classList.remove('hidden');
-            setTimeout(() => document.getElementById('login-email').focus(), 50);
-            await new Promise((resolve) => { window.__loginDone = resolve; });
-        }
-
-        async function doLogin() {
-            const email = document.getElementById('login-email').value.trim();
-            const password = document.getElementById('login-password').value;
-            const errEl = document.getElementById('login-error');
-            const btn = document.getElementById('login-btn');
-            errEl.classList.add('hidden');
-            if (!email || !password) {
-                errEl.textContent = 'Hãy nhập email và mật khẩu.';
-                errEl.classList.remove('hidden');
-                return;
-            }
-            btn.disabled = true;
-            btn.textContent = 'Đang đăng nhập...';
-            const { error } = await _supabase.auth.signInWithPassword({ email, password });
-            btn.disabled = false;
-            btn.textContent = 'Đăng nhập';
-            if (error) {
-                errEl.textContent = /invalid login/i.test(error.message) ? 'Sai email hoặc mật khẩu.' : 'Không đăng nhập được: ' + error.message;
-                errEl.classList.remove('hidden');
-                return;
-            }
-            document.getElementById('login-password').value = '';
-            document.getElementById('login-overlay').classList.add('hidden');
-            if (window.__loginDone) window.__loginDone();
-        }
-
-        async function doLogout() {
-            await _supabase.auth.signOut();
-        }
-
-        // ==========================================
-        // TAB TRANG TRÍ: cổng rạp, gia tiên, phông chụp hình
-        // (lưu chung bảng dishes, index.html tự nhận diện theo tên loại)
-        // ==========================================
-        let decorItemsList = [];
-        let currentEditingDecorId = null;
-        let activeDecorFilter = 'Tất cả';
-
-        function decorNorm(s) { return String(s || '').toLowerCase().replace(/\s+/g, ' ').trim(); }
-        function decorEsc(s) {
-            return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-        }
-
-        // Giống hệt cách index.html nhận diện mục trang trí
-        function isDecorItem(item) {
-            if (!item) return false;
-            const cat = decorNorm(item.category);
-            const name = decorNorm(item.name);
-            const isFoodKeyword =
-                cat.includes('món ') || cat.includes('đồ nguội') || cat.includes('lẩu') ||
-                cat.includes('cơm') || cat.includes('tráng miệng') || cat.includes('khai vị') ||
-                cat.includes('gỏi') || cat.includes('súp') || cat.includes('bò') ||
-                cat.includes('gà') || cat.includes('cá') || cat.includes('tôm') || cat.includes('heo');
-            if (isFoodKeyword) return false;
-            return (
-                cat.includes('trang trí') || cat.includes('cổng rạp') || cat.includes('cổng hoa') ||
-                cat.includes('gia tiên') || cat.includes('phông') || cat.includes('backdrop') ||
-                cat.includes('rạp cưới') || name.includes('cổng rạp') || name.includes('gia tiên') ||
-                name.includes('phông chụp') || name.includes('trang trí')
-            );
-        }
-
-        function previewDecorImage() {
-            const url = document.getElementById('decor-image').value.trim();
-            const img = document.getElementById('decor-preview');
-            if (url) { img.src = url; img.classList.remove('hidden'); } else { img.classList.add('hidden'); }
-        }
-
-        function resetDecorForm() {
-            currentEditingDecorId = null;
-            document.getElementById('decor-name').value = '';
-            document.getElementById('decor-image').value = '';
-            document.getElementById('decor-category').selectedIndex = 0;
-            document.getElementById('decor-preview').classList.add('hidden');
-            document.getElementById('decor-form-title').lastChild.textContent = ' THÊM MẪU TRANG TRÍ';
-            document.getElementById('btn-save-decor').textContent = 'Lưu mẫu trang trí';
-        }
-
-        function renderDecorTab() {
-            const filtersEl = document.getElementById('decor-filters');
-            const listEl = document.getElementById('decor-list');
-            if (!filtersEl || !listEl) return;
-
-            const counts = { 'Tất cả': decorItemsList.length };
-            decorItemsList.forEach((d) => {
-                const c = String(d.category || 'Trang Trí').replace(/\s+/g, ' ').trim();
-                counts[c] = (counts[c] || 0) + 1;
-            });
-            if (!(activeDecorFilter in counts)) activeDecorFilter = 'Tất cả';
-
-            filtersEl.innerHTML = '';
-            Object.keys(counts).forEach((c) => {
-                const b = document.createElement('button');
-                b.type = 'button';
-                const on = c === activeDecorFilter;
-                b.className = 'px-3 py-1.5 rounded-full text-xs font-bold border transition cursor-pointer ' +
-                    (on ? 'bg-emerald-700 text-white border-emerald-700' : 'bg-white text-slate-600 border-slate-200 hover:bg-emerald-50');
-                b.textContent = c + ' (' + counts[c] + ')';
-                b.onclick = () => { activeDecorFilter = c; renderDecorTab(); };
-                filtersEl.appendChild(b);
-            });
-
-            const shown = activeDecorFilter === 'Tất cả'
-                ? decorItemsList
-                : decorItemsList.filter((d) => String(d.category || 'Trang Trí').replace(/\s+/g, ' ').trim() === activeDecorFilter);
-
-            if (!shown.length) {
-                listEl.innerHTML = '<div class="col-span-full text-center text-sm text-slate-500 py-10">Chưa có mẫu trang trí nào. Thêm mẫu đầu tiên ở khung bên cạnh.</div>';
-                return;
-            }
-            listEl.innerHTML = shown.map((d) => {
-                const img = d.image_url
-                    ? '<img src="' + decorEsc(d.image_url) + '" alt="' + decorEsc(d.name) + '" class="w-full h-44 object-cover" loading="lazy">'
-                    : '<div class="w-full h-44 bg-emerald-50 flex items-center justify-center text-emerald-300 text-4xl"><i class="fa-solid fa-archway"></i></div>';
-                return '<div class="app-card overflow-hidden">' + img +
-                    '<div class="p-3 space-y-2"><div><div class="text-[11px] font-bold text-emerald-700">' + decorEsc(d.category || 'Trang Trí') + '</div>' +
-                    '<div class="text-sm font-extrabold text-slate-800">' + decorEsc(d.name) + '</div></div>' +
-                    '<div class="flex gap-2">' +
-                    '<button type="button" onclick="editDecor(' + Number(d.id) + ')" class="flex-1 py-2 rounded-lg border border-emerald-300 text-emerald-800 text-xs font-bold hover:bg-emerald-50 cursor-pointer"><i class="fa-solid fa-pen"></i> Sửa</button>' +
-                    '<button type="button" onclick="deleteDecor(' + Number(d.id) + ')" class="flex-1 py-2 rounded-lg border border-red-300 text-red-700 text-xs font-bold hover:bg-red-50 cursor-pointer"><i class="fa-solid fa-trash"></i> Xóa</button>' +
-                    '</div></div></div>';
-            }).join('');
-        }
-
-        function editDecor(id) {
-            const d = decorItemsList.find((x) => Number(x.id) === Number(id));
-            if (!d) return;
-            currentEditingDecorId = d.id;
-            document.getElementById('decor-name').value = d.name || '';
-            document.getElementById('decor-image').value = d.image_url || '';
-            const sel = document.getElementById('decor-category');
-            const cat = String(d.category || '').replace(/\s+/g, ' ').trim();
-            if (cat && !Array.from(sel.options).some((o) => o.value === cat)) {
-                const o = document.createElement('option');
-                o.textContent = cat;
-                sel.appendChild(o);
-            }
-            sel.value = cat || sel.options[0].value;
-            previewDecorImage();
-            document.getElementById('decor-form-title').lastChild.textContent = ' SỬA MẪU TRANG TRÍ';
-            document.getElementById('btn-save-decor').textContent = 'Cập nhật mẫu';
-            window.scrollTo({ top: 0, behavior: 'smooth' });
-        }
-
-        async function saveDecor() {
-            const name = document.getElementById('decor-name').value.trim();
-            const category = document.getElementById('decor-category').value;
-            const imageUrl = document.getElementById('decor-image').value.trim();
-            if (!name) { showToast('Hãy nhập tên mẫu trang trí!', 'warning'); return; }
-            if (!imageUrl) { showToast('Hãy dán link hình ảnh của mẫu!', 'warning'); return; }
-
-            const btn = document.getElementById('btn-save-decor');
-            const original = btn.textContent;
-            btn.disabled = true;
-            btn.textContent = 'Đang lưu...';
-            try {
-                const row = { name: name, category: category, ingredients: [], image_url: imageUrl, timestamp: Date.now() };
-                const wasEditing = Boolean(currentEditingDecorId);
-                if (wasEditing) {
-                    const { error } = await _supabase.from('dishes').update(row).eq('id', currentEditingDecorId);
-                    if (error) throw error;
-                } else {
-                    row.id = Date.now();
-                    const { error } = await _supabase.from('dishes').insert([row]);
-                    if (error) throw error;
-                }
-                resetDecorForm();
-                await loadAllCloudData();
-                showToast(wasEditing ? 'Đã cập nhật mẫu trang trí!' : 'Đã thêm mẫu trang trí!', 'success');
-            } catch (err) {
-                showToast('Lỗi khi lưu mẫu trang trí: ' + err.message, 'error');
-                btn.textContent = original;
-            } finally {
-                btn.disabled = false;
-                if (!currentEditingDecorId) btn.textContent = 'Lưu mẫu trang trí';
-            }
-        }
-
-        async function deleteDecor(id) {
-            const d = decorItemsList.find((x) => Number(x.id) === Number(id));
-            if (!d || !confirm('Xóa mẫu "' + d.name + '"?')) return;
-            try {
-                const { error } = await _supabase.from('dishes').delete().eq('id', Number(id));
-                if (error) throw error;
-                if (Number(currentEditingDecorId) === Number(id)) resetDecorForm();
-                await loadAllCloudData();
-                showToast('Đã xóa mẫu trang trí.', 'success');
-            } catch (err) {
-                showToast('Lỗi khi xóa: ' + err.message, 'error');
-            }
-        }
-
-
-        // ==========================================
-        // THÔNG BÁO ĐẨY (nhận khi đã tắt ứng dụng, cần chạy trên bản Vercel)
-        // ==========================================
-        const VAPID_PUBLIC_KEY = 'BGMA2q2oi9v6cnOntpi-5TfbnWREv_Je_tLMI9aYGJlixU9maVYUHnX6-4VYu6wnsHtxyL5iX788nqNVBNNwbp8';
-
-        function urlB64ToUint8Array(b64) {
-            const pad = '='.repeat((4 - (b64.length % 4)) % 4);
-            const raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
-            return Uint8Array.from(raw, (c) => c.charCodeAt(0));
-        }
-
-        async function refreshPushBtn() {
-            const label = document.getElementById('push-label');
-            if (!label) return;
-            let on = false;
-            try {
-                if ('serviceWorker' in navigator && 'PushManager' in window && Notification.permission === 'granted') {
-                    const reg = await navigator.serviceWorker.getRegistration();
-                    on = Boolean(reg && await reg.pushManager.getSubscription());
-                }
-            } catch (e) { on = false; }
-            label.textContent = on ? 'Đã bật thông báo' : 'Bật thông báo';
-        }
-
-        async function enablePush() {
-            if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) {
-                showToast('Trình duyệt này chưa hỗ trợ thông báo.', 'warning');
-                return;
-            }
-            try {
-                const perm = await Notification.requestPermission();
-                if (perm !== 'granted') { showToast('Bạn chưa cho phép thông báo trên máy này.', 'warning'); return; }
-                const reg = await navigator.serviceWorker.ready;
-                let sub = await reg.pushManager.getSubscription();
-                if (!sub) sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: urlB64ToUint8Array(VAPID_PUBLIC_KEY) });
-                const { data } = await _supabase.auth.getSession();
-                const token = data && data.session && data.session.access_token;
-                const r = await fetch('/api/dang-ky-thong-bao', {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token },
-                    body: JSON.stringify({ subscription: sub.toJSON() })
-                });
-                if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || ('HTTP ' + r.status));
-                showToast('Đã bật thông báo trên máy này.', 'success');
-                refreshPushBtn();
-            } catch (err) {
-                showToast('Không bật được thông báo: ' + err.message, 'error');
-            }
-        }
-
         window.addEventListener("DOMContentLoaded", async () => {
             updateSoundBtnUI();
-            if ('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').then(refreshPushBtn).catch(() => {});
-            await requireLogin();
             await loadAllCloudData();
             setInterval(() => refreshShoppingReminders(true), 10 * 60 * 1000);
             const dateInput = document.getElementById('menu-date');
@@ -1693,11 +1359,7 @@
         async function loadAllCloudData() {
             try {
                 let { data: dishes, error: e1 } = await _supabase.from('dishes').select('*').order('timestamp', { ascending: false });
-                if (!e1) {
-                    const allItems = dishes || [];
-                    decorItemsList = allItems.filter(isDecorItem);
-                    dishesList = allItems.filter(d => !isDecorItem(d));
-                }
+                if (!e1) dishesList = dishes || [];
 
                 let { data: menus, error: e2 } = await _supabase.from('menus').select('*');
                 if (!e2) menusList = menus || [];
@@ -1709,7 +1371,6 @@
 
                 renderCategoryOptions();
                 filterDishes();
-                renderDecorTab();
                 renderMenuDishSelector();
                 renderMenus();
                 renderCalcPartiesTable();
@@ -1743,7 +1404,6 @@
             if (tabId === 'tab-menus' && mobileBtns[1]) mobileBtns[1].classList.add('active-nav');
             if (tabId === 'tab-calc' && mobileBtns[2]) mobileBtns[2].classList.add('active-nav');
             if (tabId === 'tab-sync-price' && mobileBtns[3]) mobileBtns[3].classList.add('active-nav');
-            if (tabId === 'tab-decor' && mobileBtns[4]) mobileBtns[4].classList.add('active-nav');
 
             window.scrollTo({ top: 0, behavior: 'smooth' });
         }
@@ -1825,7 +1485,8 @@
                 let matchGroup = true;
                 if (groupVal) {
                     const dishCat = normalizeCategoryKey(dish.category);
-                    if (groupVal === 'món phụ đồ nguội') matchGroup = dishCat === 'món phụ đồ nguội';
+                    if (groupVal === 'chua-co-anh') matchGroup = !dish.image_url;
+                    else if (groupVal === 'món phụ đồ nguội') matchGroup = dishCat === 'món phụ đồ nguội';
                     else if (groupVal === 'gỏi') matchGroup = name.includes('gỏi') || name.includes('nộm') || dishCat === 'gỏi';
                     else if (groupVal === 'đồ nguội') matchGroup = name.includes('nguội') || name.includes('chả') || name.includes('nem') || dishCat === 'đồ nguội';
                     else if (groupVal === 'soup') matchGroup = name.includes('soup') || name.includes('súp') || dishCat === 'súp';
@@ -1969,9 +1630,99 @@
             temporaryIngredients.forEach((i, index) => {
                 const badge = document.createElement("span");
                 badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 border ${getTypeBadgeStyle(i.type)}`;
-                badge.innerHTML = `${i.name} (${i.weight} ${i.unit}) <i class="fa-solid fa-circle-xmark cursor-pointer opacity-70 hover:opacity-100" onclick="removeTempIngredient(${index})"></i>`;
+                badge.innerHTML = `<span class="cursor-pointer underline decoration-dotted" title="Bấm để sửa" onclick="editTempIngredient(${index})">${escHtml(i.name)} (${i.weight} ${escHtml(i.unit)})</span> <i class="fa-solid fa-circle-xmark cursor-pointer opacity-70 hover:opacity-100" onclick="removeTempIngredient(${index})"></i>`;
                 container.appendChild(badge);
             });
+        }
+
+
+        // ==========================================
+        // TỰ ĐIỀN NGUYÊN LIỆU & ĐỊNH LƯỢNG BẰNG AI
+        // ==========================================
+        // Nếu nl.html chạy ở tên miền khác Vercel (vd Wix), đổi thành địa chỉ đầy đủ:
+        // 'https://dvnaphilong.vercel.app/api/suggest-dish'
+        const AI_SUGGEST_URL = '/api/suggest-dish';
+        let aiFillBusy = false;
+
+        function setSelectValueSafe(selectId, value) {
+            const sel = document.getElementById(selectId);
+            if (!sel) return;
+            if (!Array.from(sel.options).some(o => o.value === value)) {
+                const opt = document.createElement('option');
+                opt.value = value;
+                opt.textContent = value;
+                sel.appendChild(opt);
+            }
+            sel.value = value;
+        }
+
+        function editTempIngredient(index) {
+            const ing = temporaryIngredients[index];
+            if (!ing) return;
+            document.getElementById("ing-name").value = ing.name;
+            document.getElementById("ing-weight").value = ing.weight;
+            setSelectValueSafe("ing-unit", ing.unit);
+            setSelectValueSafe("ing-type", ing.type);
+            temporaryIngredients.splice(index, 1);
+            renderTempIngredients();
+            document.getElementById("ing-weight").focus();
+            showToast("Đã đưa nguyên liệu lên ô nhập. Sửa xong bấm \"Thêm nguyên liệu vào món\".", "info");
+        }
+
+        async function suggestDishWithAI() {
+            if (aiFillBusy) return;
+            const name = document.getElementById("dish-name").value.trim();
+            if (!name) {
+                showToast("Hãy nhập tên món trước!", "warning");
+                document.getElementById("dish-name").focus();
+                return;
+            }
+            if (temporaryIngredients.length > 0 && !confirm("Danh sách nguyên liệu hiện có sẽ được thay bằng gợi ý của AI. Tiếp tục?")) return;
+
+            const btn = document.getElementById("btn-ai-fill");
+            const originalHtml = btn.innerHTML;
+            aiFillBusy = true;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI đang tính định lượng...';
+
+            const controller = new AbortController();
+            const timer = setTimeout(() => controller.abort(), 25000);
+            try {
+                const categories = Array.from(document.getElementById("dish-category").options)
+                    .map(o => o.value)
+                    .filter(v => v && v !== "Chưa có danh mục");
+
+                const res = await fetch(AI_SUGGEST_URL, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ name, categories }),
+                    signal: controller.signal
+                });
+                let data = {};
+                try { data = await res.json(); } catch (e) { /* bỏ qua */ }
+                if (!res.ok) throw new Error(data.error || ('Lỗi ' + res.status));
+                if (!Array.isArray(data.ingredients) || data.ingredients.length === 0) throw new Error("AI không trả về nguyên liệu.");
+
+                temporaryIngredients = data.ingredients.map(i => ({
+                    name: String(i.name),
+                    weight: Number(i.weight),
+                    unit: String(i.unit),
+                    type: String(i.type)
+                }));
+                renderTempIngredients();
+
+                if (data.category) setSelectValueSafe("dish-category", resolveCanonicalCategory(data.category));
+
+                showToast(`AI đã điền ${temporaryIngredients.length} nguyên liệu. Hãy kiểm tra định lượng rồi bấm Lưu.`, "success");
+            } catch (err) {
+                const msg = err.name === 'AbortError' ? 'Hết thời gian chờ, hãy thử lại.' : err.message;
+                showToast("Không tự điền được: " + msg, "error");
+            } finally {
+                clearTimeout(timer);
+                aiFillBusy = false;
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+            }
         }
 
         function removeTempIngredient(index) {
@@ -1993,23 +1744,6 @@
             const originalText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang lưu...';
             saveBtn.disabled = true;
-
-            if (!finalImageUrl) {
-                const statusEl = document.getElementById('ai-generating-status');
-                if (statusEl) statusEl.classList.remove('hidden');
-                showToast("Đang tạo ảnh mẫu AI cho món ăn...", "info");
-                try {
-                    const generated = await generateAiDishImage(name);
-                    if (generated) {
-                        finalImageUrl = generated;
-                        document.getElementById("dish-image").value = finalImageUrl;
-                    }
-                } catch (err) {
-                    console.error("Lỗi AI:", err);
-                } finally {
-                    if (statusEl) statusEl.classList.add('hidden');
-                }
-            }
 
             try {
                 const dishData = {
@@ -2317,15 +2051,7 @@
                     const item = parsedExcelDishes[idx];
                     btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý ${idx + 1}/${parsedExcelDishes.length}...`;
 
-                    let finalImageUrl = item.image_url;
-                    if (!finalImageUrl && (mode === 'new' || mode === 'smart' || mode === 'overwrite') && !item.existingDish) {
-                        try {
-                            const genImg = await generateAiDishImage(item.name);
-                            if (genImg) finalImageUrl = genImg;
-                        } catch (aiErr) {
-                            console.error("Lỗi AI khi nhập Excel:", aiErr);
-                        }
-                    }
+                    const finalImageUrl = item.image_url;
 
                     if (!item.existingDish) {
                         if (mode === 'new' || mode === 'smart' || mode === 'overwrite') {
@@ -3543,7 +3269,6 @@
                 let { data: prices, error: e2 } = await _supabase.from('danh_muc_gia').select('*');
                 if (e1) throw e1;
                 if (e2) throw e2;
-                dishes = (dishes || []).filter(d => !isDecorItem(d));
 
                 syncMissingDishes = [];
                 syncMatchedDishes = [];
@@ -3577,7 +3302,6 @@
                             price: parseFloat(foundPrice.value || foundPrice.price || foundPrice.gia || 0),
                             dishId: dish.id,
                             priceId: foundPrice.id,
-                            priceKey: foundPrice.key,
                             category: catLabel,
                             categoryKey: catKey
                         });
@@ -3650,7 +3374,7 @@
                                         <input type="text" inputmode="numeric" id="update-price-${item.dishId}" value="${formatVND(item.price)}" oninput="handlePriceInputFormat(this)" class="w-full bg-emerald-50/40 border border-emerald-200 rounded-lg pl-3 pr-10 py-1.5 text-xs font-extrabold text-emerald-800 focus:border-emerald-600 outline-none">
                                         <span class="absolute right-2.5 top-1/2 -translate-y-1/2 text-[10px] font-bold text-emerald-600">đ</span>
                                     </div>
-                                    <button onclick="updateDishPrice('${item.dishId}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition shrink-0">
+                                    <button onclick="updateDishPrice('${item.priceId}', '${item.dishId}')" class="bg-emerald-700 hover:bg-emerald-800 text-white px-3.5 py-1.5 rounded-lg text-xs font-bold cursor-pointer transition shrink-0">
                                         <i class="fa-solid fa-check"></i> Lưu
                                     </button>
                                 </div>
@@ -3685,16 +3409,11 @@
             }
         }
 
-        async function updateDishPrice(dishId) {
+        async function updateDishPrice(priceId, dishId) {
             let inputEl = document.getElementById(`update-price-${dishId}`);
             let priceVal = parseVND(inputEl.value);
             if (!priceVal || priceVal <= 0) {
                 showToast("Vui lòng nhập số tiền hợp lệ!", "warning");
-                return;
-            }
-            const item = syncMatchedDishes.find(d => String(d.dishId) === String(dishId));
-            if (!item) {
-                showToast("Không tìm thấy món để cập nhật, hãy tải lại trang!", "error");
                 return;
             }
             inputEl.disabled = true;
@@ -3702,16 +3421,8 @@
             let originalHtml = btn.innerHTML;
             btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i>';
             try {
-                // Một số dòng trong danh_muc_gia có id = null -> dùng cột key để cập nhật thay thế
-                const hasValidId = item.priceId !== null && item.priceId !== undefined
-                    && String(item.priceId) !== '' && String(item.priceId) !== 'null' && String(item.priceId) !== 'undefined';
-                let query = _supabase.from('danh_muc_gia').update({ value: priceVal });
-                query = hasValidId ? query.eq('id', item.priceId) : query.eq('key', item.priceKey);
-                let { data, error } = await query.select();
+                let { error } = await _supabase.from('danh_muc_gia').update({ value: priceVal }).eq('id', priceId);
                 if (error) throw error;
-                if (!data || data.length === 0) {
-                    throw new Error("Không có dòng nào được cập nhật (kiểm tra quyền/RLS của bảng danh_muc_gia)");
-                }
                 showToast(`Đã cập nhật giá thành ${formatVND(priceVal)}đ!`, "success");
                 setTimeout(() => loadSyncPriceData(), 500);
             } catch (err) {
