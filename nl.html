@@ -279,10 +279,6 @@
                             <div>
                                 <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Tên Món Ăn *</label>
                                 <input type="text" id="dish-name" placeholder="VD: Lẩu Cua Đồng, Vịt Quay Da Giòn..." class="form-input">
-                                <button type="button" id="btn-ai-fill" onclick="suggestDishWithAI()" class="mt-2 w-full bg-gradient-to-r from-teal-600 to-emerald-600 hover:from-teal-700 hover:to-emerald-700 text-white font-bold text-xs py-2.5 rounded-xl shadow-sm transition cursor-pointer flex items-center justify-center gap-1.5">
-                                    <i class="fa-solid fa-wand-magic-sparkles"></i> Tự điền nguyên liệu &amp; định lượng (AI)
-                                </button>
-                                <p class="text-[10px] text-slate-500 mt-1.5 leading-relaxed">Định lượng tính cho 1 bàn 10 người. Hãy kiểm tra và sửa trước khi lưu (bấm vào tên nguyên liệu để sửa). Hình ảnh có thể thêm sau.</p>
                             </div>
 
                             <div class="grid grid-cols-1 gap-3">
@@ -292,7 +288,7 @@
                                 </div>
                                 <div>
                                     <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1 flex justify-between items-center">
-                                        <span>Link Hình Ảnh (Có thể để trống, thêm sau)</span>
+                                        <span>Link Hình Ảnh (Để trống AI tự tạo)</span>
                                         <span id="ai-generating-status" class="hidden text-[10px] text-emerald-600 font-extrabold animate-pulse"><i class="fa-solid fa-wand-magic-sparkles mr-0.5"></i> AI đang tạo ảnh...</span>
                                     </label>
                                     <input type="text" id="dish-image" placeholder="https://i.postimg.cc/..." class="form-input text-sky-700">
@@ -387,7 +383,7 @@
                                     </button>
                                 </div>
                                 <p class="text-[10px] text-teal-900/90 leading-relaxed">
-                                    Hỗ trợ linh hoạt tên cột có dấu/không dấu. Nếu thiếu cột <b>DanhMuc</b>, hệ thống tự phân loại theo tên món ăn và gộp trùng danh mục.
+                                    Hỗ trợ linh hoạt tên cột có dấu/không dấu. Nếu thiếu cột <b>DanhMuc</b>, hệ thống tự phân loại theo tên món ăn và gộp trùng danh mục. File mẫu chỉ có dòng tiêu đề (không có món mẫu), xem hướng dẫn ở sheet <b>HuongDan</b>.
                                 </p>
                             </div>
 
@@ -443,7 +439,6 @@
                             </div>
                             <select id="dish-filter-group" class="form-input py-2 text-xs sm:w-44" onchange="filterDishes()">
                                 <option value="">Tất cả nhóm món</option>
-                                <option value="chua-co-anh">Món chưa có ảnh</option>
                                 <option value="gỏi">Gỏi / Nộm</option>
                                 <option value="đồ nguội">Đồ nguội / Chả</option>
                                 <option value="món phụ đồ nguội">Món phụ đồ nguội</option>
@@ -1485,8 +1480,7 @@
                 let matchGroup = true;
                 if (groupVal) {
                     const dishCat = normalizeCategoryKey(dish.category);
-                    if (groupVal === 'chua-co-anh') matchGroup = !dish.image_url;
-                    else if (groupVal === 'món phụ đồ nguội') matchGroup = dishCat === 'món phụ đồ nguội';
+                    if (groupVal === 'món phụ đồ nguội') matchGroup = dishCat === 'món phụ đồ nguội';
                     else if (groupVal === 'gỏi') matchGroup = name.includes('gỏi') || name.includes('nộm') || dishCat === 'gỏi';
                     else if (groupVal === 'đồ nguội') matchGroup = name.includes('nguội') || name.includes('chả') || name.includes('nem') || dishCat === 'đồ nguội';
                     else if (groupVal === 'soup') matchGroup = name.includes('soup') || name.includes('súp') || dishCat === 'súp';
@@ -1630,99 +1624,9 @@
             temporaryIngredients.forEach((i, index) => {
                 const badge = document.createElement("span");
                 badge.className = `text-[11px] font-bold px-2.5 py-1 rounded-lg flex items-center gap-1.5 border ${getTypeBadgeStyle(i.type)}`;
-                badge.innerHTML = `<span class="cursor-pointer underline decoration-dotted" title="Bấm để sửa" onclick="editTempIngredient(${index})">${escHtml(i.name)} (${i.weight} ${escHtml(i.unit)})</span> <i class="fa-solid fa-circle-xmark cursor-pointer opacity-70 hover:opacity-100" onclick="removeTempIngredient(${index})"></i>`;
+                badge.innerHTML = `${i.name} (${i.weight} ${i.unit}) <i class="fa-solid fa-circle-xmark cursor-pointer opacity-70 hover:opacity-100" onclick="removeTempIngredient(${index})"></i>`;
                 container.appendChild(badge);
             });
-        }
-
-
-        // ==========================================
-        // TỰ ĐIỀN NGUYÊN LIỆU & ĐỊNH LƯỢNG BẰNG AI
-        // ==========================================
-        // Nếu nl.html chạy ở tên miền khác Vercel (vd Wix), đổi thành địa chỉ đầy đủ:
-        // 'https://dvnaphilong.vercel.app/api/suggest-dish'
-        const AI_SUGGEST_URL = '/api/suggest-dish';
-        let aiFillBusy = false;
-
-        function setSelectValueSafe(selectId, value) {
-            const sel = document.getElementById(selectId);
-            if (!sel) return;
-            if (!Array.from(sel.options).some(o => o.value === value)) {
-                const opt = document.createElement('option');
-                opt.value = value;
-                opt.textContent = value;
-                sel.appendChild(opt);
-            }
-            sel.value = value;
-        }
-
-        function editTempIngredient(index) {
-            const ing = temporaryIngredients[index];
-            if (!ing) return;
-            document.getElementById("ing-name").value = ing.name;
-            document.getElementById("ing-weight").value = ing.weight;
-            setSelectValueSafe("ing-unit", ing.unit);
-            setSelectValueSafe("ing-type", ing.type);
-            temporaryIngredients.splice(index, 1);
-            renderTempIngredients();
-            document.getElementById("ing-weight").focus();
-            showToast("Đã đưa nguyên liệu lên ô nhập. Sửa xong bấm \"Thêm nguyên liệu vào món\".", "info");
-        }
-
-        async function suggestDishWithAI() {
-            if (aiFillBusy) return;
-            const name = document.getElementById("dish-name").value.trim();
-            if (!name) {
-                showToast("Hãy nhập tên món trước!", "warning");
-                document.getElementById("dish-name").focus();
-                return;
-            }
-            if (temporaryIngredients.length > 0 && !confirm("Danh sách nguyên liệu hiện có sẽ được thay bằng gợi ý của AI. Tiếp tục?")) return;
-
-            const btn = document.getElementById("btn-ai-fill");
-            const originalHtml = btn.innerHTML;
-            aiFillBusy = true;
-            btn.disabled = true;
-            btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> AI đang tính định lượng...';
-
-            const controller = new AbortController();
-            const timer = setTimeout(() => controller.abort(), 25000);
-            try {
-                const categories = Array.from(document.getElementById("dish-category").options)
-                    .map(o => o.value)
-                    .filter(v => v && v !== "Chưa có danh mục");
-
-                const res = await fetch(AI_SUGGEST_URL, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, categories }),
-                    signal: controller.signal
-                });
-                let data = {};
-                try { data = await res.json(); } catch (e) { /* bỏ qua */ }
-                if (!res.ok) throw new Error(data.error || ('Lỗi ' + res.status));
-                if (!Array.isArray(data.ingredients) || data.ingredients.length === 0) throw new Error("AI không trả về nguyên liệu.");
-
-                temporaryIngredients = data.ingredients.map(i => ({
-                    name: String(i.name),
-                    weight: Number(i.weight),
-                    unit: String(i.unit),
-                    type: String(i.type)
-                }));
-                renderTempIngredients();
-
-                if (data.category) setSelectValueSafe("dish-category", resolveCanonicalCategory(data.category));
-
-                showToast(`AI đã điền ${temporaryIngredients.length} nguyên liệu. Hãy kiểm tra định lượng rồi bấm Lưu.`, "success");
-            } catch (err) {
-                const msg = err.name === 'AbortError' ? 'Hết thời gian chờ, hãy thử lại.' : err.message;
-                showToast("Không tự điền được: " + msg, "error");
-            } finally {
-                clearTimeout(timer);
-                aiFillBusy = false;
-                btn.disabled = false;
-                btn.innerHTML = originalHtml;
-            }
         }
 
         function removeTempIngredient(index) {
@@ -1744,6 +1648,23 @@
             const originalText = saveBtn.innerHTML;
             saveBtn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Đang lưu...';
             saveBtn.disabled = true;
+
+            if (!finalImageUrl) {
+                const statusEl = document.getElementById('ai-generating-status');
+                if (statusEl) statusEl.classList.remove('hidden');
+                showToast("Đang tạo ảnh mẫu AI cho món ăn...", "info");
+                try {
+                    const generated = await generateAiDishImage(name);
+                    if (generated) {
+                        finalImageUrl = generated;
+                        document.getElementById("dish-image").value = finalImageUrl;
+                    }
+                } catch (err) {
+                    console.error("Lỗi AI:", err);
+                } finally {
+                    if (statusEl) statusEl.classList.add('hidden');
+                }
+            }
 
             try {
                 const dishData = {
@@ -1839,22 +1760,51 @@
         // NHẬP MÓN TỪ EXCEL (TỰ NHẬN CỘT + TỰ ĐOÁN DANH MỤC)
         // ==========================================
         function downloadExcelTemplate() {
-            const sampleRows = [
-                ["TenMon", "DanhMuc", "TenNguyenLieu", "SoLuong", "DonVi", "Loai", "HinhAnh"],
-                ["Bò Né Thiên Lý", "Món Bò", "Thịt bò phi lê", 600, "gam", "bò", ""],
-                ["", "", "Bông thiên lý", 400, "gam", "rau củ quả", ""],
-                ["", "", "Bơ thực vật", 50, "gam", "nguyên liệu", ""],
-                ["Lẩu Thái Hải Sản", "Món Lẩu", "Tôm sú", 500, "gam", "tôm", ""],
-                ["", "", "Mực ống", 400, "gam", "mực", ""],
-                ["", "", "Bún tươi", 1.5, "kg", "bún mì", ""]
-            ];
+            // Sheet 1 (MauNhapMon) CHỈ có dòng tiêu đề: hệ thống chỉ đọc sheet đầu tiên, nên không có món mẫu nào bị nhập nhầm.
+            // Sheet 2 (HuongDan) chứa hướng dẫn + ví dụ và không bao giờ được nhập.
+            const header = ["TenMon", "DanhMuc", "TenNguyenLieu", "SoLuong", "DonVi", "Loai", "HinhAnh"];
+            const ws = XLSX.utils.aoa_to_sheet([header]);
+            ws['!cols'] = [{ wch: 28 }, { wch: 18 }, { wch: 26 }, { wch: 11 }, { wch: 10 }, { wch: 16 }, { wch: 34 }];
 
-            const ws = XLSX.utils.aoa_to_sheet(sampleRows);
-            ws['!cols'] = [{ wch: 24 }, { wch: 16 }, { wch: 22 }, { wch: 10 }, { wch: 10 }, { wch: 16 }, { wch: 24 }];
+            const guideRows = [
+                ["HƯỚNG DẪN NHẬP MÓN TỪ EXCEL (sheet này không được nhập vào hệ thống)"],
+                [""],
+                ["1. Chỉ nhập ở sheet MauNhapMon, từ dòng 2 trở xuống. Hệ thống chỉ đọc sheet đầu tiên."],
+                ["2. Dòng đầu của mỗi món: ghi TenMon và DanhMuc. Các dòng nguyên liệu tiếp theo của món đó: để TRỐNG TenMon và DanhMuc."],
+                ["3. Mỗi dòng là một nguyên liệu: TenNguyenLieu, SoLuong, DonVi, Loai."],
+                ["4. SoLuong là SỐ cho 1 bàn 10 người, chưa cộng hao hụt (thanh 'Bù hao hụt' ở tab đi chợ tự cộng). Gõ số như 600 hoặc 1.5, không gõ chữ, không gõ 1.500."],
+                ["5. DonVi: cân dùng gam hoặc kg; chất lỏng dùng ml hoặc lít; đồ đếm dùng quả, con, cái, ổ, gói, miếng... Không viết tắt (g, gr, lit) để bảng đi chợ tính đúng."],
+                ["6. Loai: chọn đúng loại bên dưới để nguyên liệu vào đúng quầy chợ."],
+                ["7. DanhMuc để trống thì hệ thống tự đoán theo tên món. HinhAnh có thể để trống, thêm ảnh sau."],
+                ["8. Tên món trùng món đang có: chế độ 'Khuyên dùng' sẽ GỘP nguyên liệu vào món cũ. Muốn không đụng món cũ, chọn 'Chỉ thêm các món mới'."],
+                [""],
+                ["CỘT EXCEL", "TRƯỜNG TRONG CSDL (bảng dishes)", "GHI CHÚ"],
+                ["TenMon", "name", "Tên món"],
+                ["DanhMuc", "category", "Ví dụ: Món Bò, Món Gà, Món Lẩu, Đồ Nguội"],
+                ["TenNguyenLieu", "ingredients[].name", "Tên nguyên liệu"],
+                ["SoLuong", "ingredients[].weight", "Số cho 1 bàn 10 người"],
+                ["DonVi", "ingredients[].unit", "gam, kg, ml, lít, quả, con..."],
+                ["Loai", "ingredients[].type", "Quyết định quầy đi chợ"],
+                ["HinhAnh", "image_url", "Link ảnh, có thể trống"],
+                [""],
+                ["DonVi nên dùng", "gam, kg, ml, lít, quả, trái, cái, con, ổ, gói, miếng, lon, viên, bọc, cuộn, hộp, lá, bó, tép, củ, nhánh, chai"],
+                ["Loai nên dùng", "bò, gà, vịt, heo, dê, thịt, trứng, lươn, ếch, cá, tôm, cua, ghẹ, mực, ốc, hải sản, đồ nguội, rau củ quả, rau, trái cây, gia vị, nguyên liệu, thuốc bắc, đồ khô, gạo nếp, bún mì, bách hóa xanh, khác"],
+                [""],
+                ["VÍ DỤ (chỉ để xem, đừng nhập tên món này)"],
+                header,
+                ["Ví dụ - Gà Hấp Lá Chanh", "Món Gà", "Gà ta", 1500, "gam", "gà", ""],
+                ["", "", "Lá chanh", 100, "gam", "rau", ""],
+                ["", "", "Nước mắm", 50, "ml", "gia vị", ""],
+                ["", "", "Chanh", 3, "quả", "rau củ quả", ""]
+            ];
+            const wsGuide = XLSX.utils.aoa_to_sheet(guideRows);
+            wsGuide['!cols'] = [{ wch: 26 }, { wch: 34 }, { wch: 30 }, { wch: 11 }, { wch: 10 }, { wch: 16 }, { wch: 20 }];
+
             const wb = XLSX.utils.book_new();
             XLSX.utils.book_append_sheet(wb, ws, "MauNhapMon");
+            XLSX.utils.book_append_sheet(wb, wsGuide, "HuongDan");
             XLSX.writeFile(wb, "Mau_Nhap_Mon_An_PhiLong.xlsx");
-            showToast("Đã tải file Excel mẫu thành công!", "success");
+            showToast("Đã tải file Excel mẫu! Nhập món ở sheet MauNhapMon, xem sheet HuongDan để biết cách điền.", "success");
         }
 
         function normalizeColKey(key) {
@@ -2051,7 +2001,15 @@
                     const item = parsedExcelDishes[idx];
                     btn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> Đang xử lý ${idx + 1}/${parsedExcelDishes.length}...`;
 
-                    const finalImageUrl = item.image_url;
+                    let finalImageUrl = item.image_url;
+                    if (!finalImageUrl && (mode === 'new' || mode === 'smart' || mode === 'overwrite') && !item.existingDish) {
+                        try {
+                            const genImg = await generateAiDishImage(item.name);
+                            if (genImg) finalImageUrl = genImg;
+                        } catch (aiErr) {
+                            console.error("Lỗi AI khi nhập Excel:", aiErr);
+                        }
+                    }
 
                     if (!item.existingDish) {
                         if (mode === 'new' || mode === 'smart' || mode === 'overwrite') {
